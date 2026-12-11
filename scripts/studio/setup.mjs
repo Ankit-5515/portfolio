@@ -6,12 +6,13 @@ import postgres from "postgres";
 const env = process.env;
 const apply = process.argv.includes("--apply");
 const enroll = process.argv.includes("--enroll-owner");
+const checkOwner = process.argv.includes("--check-owner");
 let step = "checking the production project";
 let db;
 
 try {
-  if (enroll && (apply || !/^[a-f0-9]{64}$/.test(env.OWNER_EMAIL_SHA256 ?? ""))) {
-    throw new Error("Owner enrollment requires a separate invocation and one account");
+  if ((enroll || checkOwner) && (apply || (enroll && checkOwner) || !/^[a-f0-9]{64}$/.test(env.OWNER_EMAIL_SHA256 ?? ""))) {
+    throw new Error("Owner operations require a separate invocation and one account");
   }
   const project = env.SUPABASE_PROJECT_REF;
   const api = new URL(env.NEXT_PUBLIC_SUPABASE_URL);
@@ -41,6 +42,23 @@ try {
   });
   const migration = await readFile(new URL("../../supabase/migrations/001_dimension.sql", import.meta.url), "utf8");
   const enrolled = await db.begin(async sql => {
+    if (checkOwner) {
+      step = "checking the selected account";
+      await sql`set transaction read only`;
+      const [result] = await sql`
+        select case
+          when count(*) = 0 then 'absent'
+          when count(*) > 1 then 'ambiguous'
+          when bool_or(deleted_at is not null or is_anonymous or is_sso_user or banned_until >= now()) then 'inactive or SSO'
+          when bool_or(email_confirmed_at is null) then 'unverified'
+          when bool_or(o.user_id is not null) then 'verified owner'
+          else 'verified without owner access'
+        end as status
+        from auth.users u left join public.owners o on o.user_id = u.id
+        where encode(sha256(convert_to(lower(trim(u.email)), 'UTF8')), 'hex') = ${env.OWNER_EMAIL_SHA256}`;
+      console.log("Studio account status:", result.status);
+      return;
+    }
     step = "checking for existing Studio objects";
     await sql`set local lock_timeout = '5s'`;
     await sql`select pg_advisory_xact_lock(91501)`;

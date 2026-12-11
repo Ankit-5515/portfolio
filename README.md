@@ -39,7 +39,7 @@ For a fresh Supabase project connected through Vercel, the optional setup script
 1. Install the isolated setup dependency with `npm ci --prefix scripts/studio --ignore-scripts`.
 2. The script checks the fingerprint of the [Supabase database CA certificate](https://supabase.com/docs/guides/platform/ssl-enforcement) before connecting. If the certificate rotates, verify the replacement before updating the pin.
 3. Run `node scripts/studio/setup.mjs` in the production environment for a read-only check. Add `--apply` only for an empty Studio installation. The script refuses to overwrite existing objects and verifies permissions before committing.
-4. Keep the normal build command as `npm run build`. Follow the owner enrollment steps above before signing in. Alternatively, for a verified Auth user and an empty owner list, run the script separately with `--enroll-owner` and set `OWNER_EMAIL_SHA256` to the hex SHA-256 digest of the trimmed, lowercase email for that invocation. Keep account identifiers out of Git.
+4. Keep the normal build command as `npm run build`. Follow the owner enrollment steps above before signing in. Alternatively, set `OWNER_EMAIL_SHA256` to the hex SHA-256 digest of the trimmed, lowercase email for one invocation. Use `--check-owner` for a read-only status check. A separate `--enroll-owner` invocation requires a verified Auth user and an empty owner list. Keep account identifiers out of Git.
 
 Regular builds and web requests never run the setup script.
 
