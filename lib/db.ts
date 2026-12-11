@@ -29,7 +29,7 @@ export async function owner() {
   const db = await session();
   if (!db) return null;
   const { data } = await db.auth.getUser();
-  if (!data.user) return null;
+  if (!data.user?.email_confirmed_at) return null;
   const { data: allowed } = await db.rpc("is_owner");
   return allowed === true ? {kind:"supabase" as const,client:db} : null;
 }

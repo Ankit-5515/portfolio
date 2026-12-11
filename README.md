@@ -43,6 +43,8 @@ For a fresh Supabase project connected through Vercel, the optional setup script
 
 Regular builds and web requests never run the setup script.
 
+For a new email address, set the sensitive production variable `STUDIO_INVITE_EMAIL` and allow the production `/admin/activate` URL in Supabase Auth. Run the script once with `--invite-owner` after deploying the activation page. It sends the Supabase invitation only when both the owner list and the matching Auth account are absent. Existing accounts use the verified enrollment path. Configure SMTP if the recipient is outside the Supabase team. Never put a password, invitation link, or service key in a build command.
+
 Confirm the canonical origin, owner login, contact persistence, and public publication after configuring the deployment. The contact rate limit uses Vercel’s client-address header. Local requests share a single rate bucket.
 
 ## Verification
