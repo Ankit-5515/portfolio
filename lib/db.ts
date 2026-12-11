@@ -3,8 +3,7 @@ import { connection } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { cache } from "react";
-import { contentSchema } from "./content";
-import { seed } from "./seed";
+import { publicFallback, readPublication } from "./read-publication";
 import { localPublished, localSession, sessionCookie } from "./local-studio";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -37,13 +36,17 @@ export async function owner() {
 export const published = cache(async () => {
   await connection();
   if(localStudio){
-    return localPublished()??seed;
+    return localPublished()??publicFallback;
   }
-  const db = url && key ? createClient(url,key,{ auth:{ persistSession:false }, global:{ fetch:(input,init) => fetch(input,{ ...init, cache:"no-store" }) } }) : null;
-  if (!db) return seed;
-  const { data, error } = await db.from("publication").select("body").eq("id",1).maybeSingle();
-  if (error) throw new Error("Could not load the portfolio publication");
-  return data ? contentSchema.parse(data.body) : seed;
+  if (!url || !key) return publicFallback;
+  return readPublication(() => {
+    const db = createClient(url, key, {
+      auth: { persistSession: false },
+      global: { fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }) }
+    });
+    return db.from("publication").select("body").eq("id", 1)
+      .abortSignal(AbortSignal.timeout(4000)).retry(false).maybeSingle();
+  });
 });
 export function service() {
   const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;

@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { siteUrl } from "@/lib/site-url";
 export default function robots():MetadataRoute.Robots {
-  return {rules:{userAgent:"*",allow:"/",disallow:["/admin","/api"]},sitemap:new URL("/sitemap.xml",process.env.NEXT_PUBLIC_SITE_URL||"http://localhost:3000").href};
+  return {rules:{userAgent:"*",allow:"/",disallow:["/admin","/api"]},sitemap:new URL("/sitemap.xml",siteUrl()).href};
 }

@@ -28,7 +28,9 @@ For persistent Node self-hosting, use `DIMENSION_LOCAL_STUDIO=1`, HTTPS, and a d
 
 ## Deploy to Vercel
 
-Import the repository as a Next.js project, enter the environment variables, and set `NEXT_PUBLIC_SITE_URL` to your production origin. Apply the migration before deploying with Supabase configured. Vercel runs `npm run build`. Configure notification email only if you have a verified Resend sender.
+Import the repository as a Next.js project and enter the environment variables. Set `NEXT_PUBLIC_SITE_URL` for a custom domain. Otherwise, links and the sitemap use Vercel’s production domain. Apply the migration before deploying with Supabase configured. Vercel runs `npm run build`. Configure notification email only if you have a verified Resend sender.
+
+Public pages use the visible content in `lib/seed.ts` until the first publication and if Supabase is unreachable or returns invalid content. Each new request retries the live publication. If you see the bundled content unexpectedly, check Vercel runtime logs for `[portfolio]` and verify the Supabase project, migration, and read permissions. Private Studio data and uploads on your computer stay local.
 
 Confirm the canonical origin, owner login, contact persistence, and public publication after configuring the deployment. The contact rate limit uses Vercel’s client-address header. Local requests share a single rate bucket.
 
