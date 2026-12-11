@@ -21,6 +21,29 @@ function fakeClient(owner = true, confirmed = true, refreshedSession = "session"
 }
 
 describe("owner activation", () => {
+  it("accepts a reset link only on the recovery page and verifies it as recovery", async () => {
+    const reset = link.replace("invite", "recovery");
+    expect(invitationLink(reset, project)).toBeNull();
+    expect(invitationLink(link, project, "recovery")).toBeNull();
+    expect(invitationLink(reset.replace("studio.", "other."), project, "recovery")).toBeNull();
+    expect(invitationLink(reset + "&type=invite", project, "recovery")).toBeNull();
+    const client = fakeClient();
+    const invite = invitationLink(reset, project, "recovery")!;
+    await expect(redeemInvitation(client, invite, "recovery")).resolves.toBe("owner");
+    expect(client.auth.verifyOtp).toHaveBeenCalledWith({ type: "recovery", token_hash: "hashed" });
+    await expect(redeemInvitation(fakeClient(false), invite, "recovery")).resolves.toBeNull();
+    await expect(redeemInvitation(fakeClient(true, false), invite, "recovery")).resolves.toBeNull();
+  });
+
+  it("binds recovery redirects to the same verified owner session", async () => {
+    const value = fragment.replace("invite", "recovery");
+    expect(invitationFragment(fragment, "recovery")).toBeNull();
+    expect(invitationFragment(value + "&error=expired", "recovery")).toBeNull();
+    const reset = invitationFragment(value, "recovery")!;
+    await expect(redeemInvitation(fakeClient(), reset, "recovery")).resolves.toBe("owner");
+    await expect(redeemInvitation(fakeClient(true, true, "other"), reset, "recovery")).resolves.toBeNull();
+  });
+
   it("redeems the hash from an original link without following its redirect", async () => {
     const invite = invitationLink(link + "&redirect_to=https%3A%2F%2Fother.example.invalid", project);
     expect(invite).toEqual({ token_hash: "hashed" });

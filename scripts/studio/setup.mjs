@@ -1,6 +1,6 @@
 // Run explicitly on Vercel only. Normal builds and HTTP requests never run SQL setup.
 import { readFile } from "node:fs/promises";
-import { X509Certificate } from "node:crypto";
+import { createHash, X509Certificate } from "node:crypto";
 import postgres from "postgres";
 
 const env = process.env;
@@ -8,12 +8,13 @@ const apply = process.argv.includes("--apply");
 const enroll = process.argv.includes("--enroll-owner");
 const checkOwner = process.argv.includes("--check-owner");
 const invite = process.argv.includes("--invite-owner");
+const sendPasswordLink = process.argv.includes("--send-password-link");
 let step = "checking the production project";
 let db;
 
 try {
-  if ([apply, enroll, checkOwner, invite].filter(Boolean).length > 1 ||
-      ((enroll || checkOwner) && !/^[a-f0-9]{64}$/.test(env.OWNER_EMAIL_SHA256 ?? ""))) {
+  if ([apply, enroll, checkOwner, invite, sendPasswordLink].filter(Boolean).length > 1 ||
+      ((enroll || checkOwner || sendPasswordLink) && !/^[a-f0-9]{64}$/.test(env.OWNER_EMAIL_SHA256 ?? ""))) {
     throw new Error("Owner operations require a separate invocation and one account");
   }
   const project = env.SUPABASE_PROJECT_REF;
@@ -44,6 +45,61 @@ try {
   });
   const migration = await readFile(new URL("../../supabase/migrations/001_dimension.sql", import.meta.url), "utf8");
   const enrolled = await db.begin(async sql => {
+    if (sendPasswordLink) {
+      step = "checking the password email request";
+      const email = env.STUDIO_INVITE_EMAIL?.trim().toLowerCase();
+      const host = env.VERCEL_PROJECT_PRODUCTION_URL;
+      const key = env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+      const requested = Number(env.REQUESTED_AT);
+      if (!email || createHash("sha256").update(email).digest("hex") !== env.OWNER_EMAIL_SHA256 ||
+          !key || !host || !/^[a-z0-9.-]+$/i.test(host) || !/^\d{13}$/.test(env.REQUESTED_AT ?? "")) {
+        throw new Error("Invalid password request configuration");
+      }
+
+      // Serialize retries without locking the Auth row that Supabase needs to update.
+      await sql`set transaction isolation level read committed, read only`;
+      await sql`set local lock_timeout = '5s'`;
+      await sql`select pg_advisory_xact_lock(91502)`;
+      const readOwner = async () => {
+        const rows = await sql`
+          select u.id, extract(epoch from u.recovery_sent_at) * 1000 as sent,
+            o.user_id is not null and u.email_confirmed_at is not null and u.deleted_at is null
+              and not u.is_anonymous and not u.is_sso_user
+              and (u.banned_until is null or u.banned_until < now()) as eligible
+          from auth.users u left join public.owners o on o.user_id = u.id
+          where encode(sha256(convert_to(lower(trim(u.email)), 'UTF8')), 'hex') = ${env.OWNER_EMAIL_SHA256}`;
+        if (rows.length !== 1 || !rows[0].eligible) throw new Error("No unique verified owner");
+        return rows[0];
+      };
+      const before = await readOwner();
+      const age = Date.now() - requested;
+      if (age < 0 || age > 900_000) throw new Error("Invalid request time");
+      if (Number(before.sent) >= requested) {
+        console.log("Studio password email skipped. This request was already processed.");
+        return;
+      }
+      step = "requesting a password email";
+      const { createClient } = await import("@supabase/supabase-js");
+      const client = createClient(api.origin, key, {
+        auth: { flowType: "implicit", persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+        global: { fetch: (input, init) => fetch(input, { ...init, cache: "no-store", signal: AbortSignal.timeout(15000) }) }
+      });
+      const { error } = await client.auth.resetPasswordForEmail(email, {
+        redirectTo: "https://" + host + "/admin/reset-password"
+      });
+      if (error) {
+        const reason = /^[a-z_]{3,60}$/.test(error.code) ? error.code : "rejected";
+        console.error("Studio password email rejected:", error.status, reason);
+        throw new Error("Password request rejected");
+      }
+      step = "verifying the password email timestamp";
+      const after = await readOwner();
+      if (after.id !== before.id || !(Number(after.sent) >= requested && Number(after.sent) > Number(before.sent))) {
+        throw new Error("Unconfirmed request");
+      }
+      console.log("Studio password email accepted by Supabase. Recovery timestamp advanced.");
+      return;
+    }
     if (checkOwner) {
       step = "checking the selected account";
       await sql`set transaction read only`;
