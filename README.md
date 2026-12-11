@@ -32,6 +32,10 @@ Import the repository as a Next.js project and enter the environment variables. 
 
 Public pages use the visible content in `lib/seed.ts` until the first publication and if Supabase is unreachable or returns invalid content. Each new request retries the live publication. If you see the bundled content unexpectedly, check Vercel runtime logs for `[portfolio]` and verify the Supabase project, migration, and read permissions. Private Studio data and uploads on your computer stay local.
 
+### One-time database setup on Vercel
+
+For a fresh Supabase project connected through Vercel, the optional setup script can apply the same SQL as step 1 above. It checks that `POSTGRES_URL`, `SUPABASE_PROJECT_REF`, and `NEXT_PUBLIC_SUPABASE_URL` identify the same project. Run `npm ci --prefix scripts/studio --ignore-scripts` and `node scripts/studio/setup.mjs` in the production environment for a read-only check. Add `--apply` to the second command only for an empty Studio installation. It refuses to overwrite existing objects and verifies permissions before committing. Owner enrollment is separate. Regular builds and web requests never run this script.
+
 Confirm the canonical origin, owner login, contact persistence, and public publication after configuring the deployment. The contact rate limit uses Vercel’s client-address header. Local requests share a single rate bucket.
 
 ## Verification
