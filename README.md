@@ -34,7 +34,14 @@ Public pages use the visible content in `lib/seed.ts` until the first publicatio
 
 ### One-time database setup on Vercel
 
-For a fresh Supabase project connected through Vercel, the optional setup script can apply the same SQL as step 1 above. It checks that `POSTGRES_URL`, `SUPABASE_PROJECT_REF`, and `NEXT_PUBLIC_SUPABASE_URL` identify the same project. Run `npm ci --prefix scripts/studio --ignore-scripts` and `node scripts/studio/setup.mjs` in the production environment for a read-only check. Add `--apply` to the second command only for an empty Studio installation. It refuses to overwrite existing objects and verifies permissions before committing. Owner enrollment is separate. Regular builds and web requests never run this script.
+For a fresh Supabase project connected through Vercel, the optional setup script can apply the same SQL as step 1 above. It checks that `POSTGRES_URL`, `SUPABASE_PROJECT_REF`, and `NEXT_PUBLIC_SUPABASE_URL` identify the same project.
+
+1. Install the isolated setup dependency with `npm ci --prefix scripts/studio --ignore-scripts`.
+2. The script checks the fingerprint of the [Supabase database CA certificate](https://supabase.com/docs/guides/platform/ssl-enforcement) before connecting. If the certificate rotates, verify the replacement before updating the pin.
+3. Run `node scripts/studio/setup.mjs` in the production environment for a read-only check. Add `--apply` only for an empty Studio installation. The script refuses to overwrite existing objects and verifies permissions before committing.
+4. Keep the normal build command as `npm run build`. Follow the owner enrollment steps above before signing in. Alternatively, for a verified Auth user and an empty owner list, run the script separately with `--enroll-owner` and set `OWNER_EMAIL_SHA256` to the hex SHA-256 digest of the trimmed, lowercase email for that invocation. Keep account identifiers out of Git.
+
+Regular builds and web requests never run the setup script.
 
 Confirm the canonical origin, owner login, contact persistence, and public publication after configuring the deployment. The contact rate limit uses Vercel’s client-address header. Local requests share a single rate bucket.
 

@@ -1,13 +1,18 @@
 // Run explicitly on Vercel only. Normal builds and HTTP requests never run SQL setup.
 import { readFile } from "node:fs/promises";
+import { X509Certificate } from "node:crypto";
 import postgres from "postgres";
 
 const env = process.env;
 const apply = process.argv.includes("--apply");
+const enroll = process.argv.includes("--enroll-owner");
 let step = "checking the production project";
 let db;
 
 try {
+  if (enroll && (apply || !/^[a-f0-9]{64}$/.test(env.OWNER_EMAIL_SHA256 ?? ""))) {
+    throw new Error("Owner enrollment requires a separate invocation and one account");
+  }
   const project = env.SUPABASE_PROJECT_REF;
   const api = new URL(env.NEXT_PUBLIC_SUPABASE_URL);
   const database = new URL(env.POSTGRES_URL);
@@ -19,17 +24,47 @@ try {
     throw new Error("Unverified target");
   }
 
+  step = "verifying the Supabase database certificate";
+  const cert = await fetch("https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt",
+    { signal: AbortSignal.timeout(10000), redirect: "error" });
+  const ca = await cert.text();
+  if (!cert.ok || new X509Certificate(ca).fingerprint256 !==
+      "80:70:25:AD:50:D4:ED:21:9D:2C:9C:7D:29:9C:00:4F:82:4E:B0:0C:F7:F6:5A:FE:F6:07:D0:7B:72:E6:CA:FA") {
+    throw new Error("Unexpected database certificate");
+  }
+
   step = "connecting with verified TLS";
   database.search = "";
   db = postgres(database.href, {
-    ssl: { rejectUnauthorized: true }, prepare: false, max: 1, connect_timeout: 10,
+    ssl: { ca, rejectUnauthorized: true }, prepare: false, max: 1, connect_timeout: 10,
     onnotice: () => {}
   });
   const migration = await readFile(new URL("../../supabase/migrations/001_dimension.sql", import.meta.url), "utf8");
-  await db.begin(async sql => {
+  const enrolled = await db.begin(async sql => {
     step = "checking for existing Studio objects";
     await sql`set local lock_timeout = '5s'`;
     await sql`select pg_advisory_xact_lock(91501)`;
+    if (enroll) {
+      step = "matching the verified owner";
+      await sql`lock table public.owners in share row exclusive mode`;
+      const accounts = await sql`
+        select id, email_confirmed_at is not null as verified
+        from auth.users
+        where encode(sha256(convert_to(lower(trim(email)), 'UTF8')), 'hex') = ${env.OWNER_EMAIL_SHA256}
+          and deleted_at is null and not is_anonymous and not is_sso_user
+          and (banned_until is null or banned_until < now())
+        for share`;
+      if (accounts.length !== 1 || !accounts[0].verified) {
+        console.log("Studio enrollment skipped. Account status:",
+          accounts.length === 0 ? "missing or inactive" : "unverified or ambiguous");
+        return;
+      }
+      const [current] = await sql`select exists(select 1 from public.owners) as occupied`;
+      if (current.occupied) throw new Error("Owner already assigned");
+      const [owner] = await sql`insert into public.owners(user_id) values (${accounts[0].id}) returning user_id`;
+      if (owner?.user_id !== accounts[0].id) throw new Error("Owner enrollment failed");
+      return true;
+    }
     const [state] = await sql`
       select
         (select count(*)::int from pg_class where relnamespace = 'public'::regnamespace
@@ -38,7 +73,7 @@ try {
           and proname in ('is_owner','save_dimension','submit_dimension')) as functions,
         (select count(*)::int from storage.buckets where id='portfolio-media' or name='portfolio-media') as buckets,
         (select count(*)::int from pg_policies where schemaname='storage' and tablename='objects'
-          and policyname like 'portfolio_media_%') as policies,
+          and starts_with(policyname, 'portfolio_media_')) as policies,
         to_regnamespace('portfolio_private') is not null as private_schema`;
     console.log("Studio preflight", JSON.stringify(state));
     if (!apply) return;
@@ -65,6 +100,7 @@ try {
     await sql`notify pgrst, 'reload schema'`;
   });
   if (apply) console.log("Studio setup committed. Row security and API privileges verified.");
+  if (enroll) console.log("Studio owner verified and enrolled:", enrolled === true);
 } catch (error) {
   // Avoid printing connection strings, SQL text, or data from the production database.
   const code = /^[A-Z0-9_]{3,48}$/.test(error.code) ? error.code : "CHECK_FAILED";
