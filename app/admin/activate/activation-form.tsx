@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { invitationFragment, invitationLink, redeemInvitation, verifyOwner, type PasswordFlow } from "./invitation";
+import { invitationFragment, passwordLink, redeemInvitation, verifyOwner, type PasswordFlow } from "./invitation";
+import { RequestReset } from "../reset-password/request-reset";
 
 const project = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-const invalid = "This link couldn’t be verified. Copy the newest unused link from your email.";
+const invalid = "This link may have expired or already been used. Try the full address from the tab it opened, or request a new link.";
 
 export function ActivationForm({ flow = "invite" }: { flow?: PasswordFlow }) {
   const recovery = flow === "recovery";
@@ -22,10 +23,16 @@ export function ActivationForm({ flow = "invite" }: { flow?: PasswordFlow }) {
     if (!project || !key) return;
     setError("");
     setStep("checking");
-    const invite = fromEmail ? invitationLink(value, project, expected) : invitationFragment(value, expected);
+    const invite = fromEmail ? passwordLink(value, project, expected, window.location.origin) : invitationFragment(value, expected);
+    if (!invite) {
+      setError(fromEmail
+        ? "Use the full link from the latest " + (expected === "recovery" ? "password reset" : "invitation") + " email or the complete address it opened."
+        : invalid);
+      setStep("link");
+      return;
+    }
     let client: SupabaseClient | undefined;
     try {
-      if (!invite) throw new Error();
       client = createClient(project, key, {
         auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false,
           storageKey: "studio-invitation-" + crypto.randomUUID() }
@@ -44,7 +51,17 @@ export function ActivationForm({ flow = "invite" }: { flow?: PasswordFlow }) {
   }
 
   useLayoutEffect(() => {
+    if (!project || !key) return;
     mounted.current = true;
+    // Opening another email link in this same tab can change only the hash.
+    // Start a clean session so the first link cannot remain active.
+    function onNewLink() {
+      const params = new URLSearchParams(window.location.hash.slice(1));
+      if (params.has("access_token") || params.has("error") || params.has("error_code")) {
+        window.location.reload();
+      }
+    }
+    window.addEventListener("hashchange", onNewLink);
     // Scrub credentials before paint. Keep a single copy through React's Strict Mode replay.
     fragment.current ??= window.location.hash;
     if (window.location.hash || window.location.search) {
@@ -60,6 +77,7 @@ export function ActivationForm({ flow = "invite" }: { flow?: PasswordFlow }) {
     });
     return () => {
       cancelled = true;
+      window.removeEventListener("hashchange", onNewLink);
       mounted.current = false;
       void active.current?.client.auth.dispose();
       active.current = null;
@@ -119,14 +137,17 @@ export function ActivationForm({ flow = "invite" }: { flow?: PasswordFlow }) {
     </div>
   );
   if (step === "link") return (
+    <>
     <form className="form-stack" method="post" onSubmit={submitLink} autoComplete="off">
-      <p>Copy the {recovery ? "password reset" : "invitation"} link from your email without opening it, then paste it here.</p>
-      <label>{recovery ? "Password reset link" : "Invitation link"}
-        <input id="invitation" type="password" autoComplete="off" required maxLength={8192} spellCheck={false} />
+      <p>Paste the {recovery ? "reset" : "invitation"} link from your email. If you opened it and landed on the wrong page, copy the full address from that tab instead.</p>
+      <label>{recovery ? "Reset link or redirect address" : "Invitation link or redirect address"}
+        <input id="invitation" type="password" autoComplete="off" required maxLength={16384} spellCheck={false} />
       </label>
       {error && <p role="alert">{error}</p>}
       <button className="button primary">{recovery ? "Verify reset link" : "Verify invitation"}</button>
     </form>
+    {recovery ? <RequestReset project={project} publishableKey={key} /> : <Link className="text-link" href="/admin/reset-password">Already verified? Reset your password</Link>}
+    </>
   );
   return (
     <form className="form-stack" method="post" onSubmit={setPassword}>

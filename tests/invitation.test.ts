@@ -1,10 +1,58 @@
 import { describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { invitationFragment, invitationLink, redeemInvitation } from "../app/admin/activate/invitation";
+import { invitationFragment, invitationLink, passwordLink, redeemInvitation } from "../app/admin/activate/invitation";
 
 const project = "https://studio.example.invalid";
 const link = project + "/auth/v1/verify?type=invite&token=hashed";
 const fragment = "#type=invite&access_token=access&refresh_token=refresh";
+const site = "https://portfolio.example.invalid";
+const resetLink = link.replace("invite", "recovery");
+const resetFragment = fragment.replace("invite", "recovery");
+const callback = site + "/admin/reset-password" + resetFragment;
+const safe = "https://nam01.safelinks.protection.outlook.com/?url=";
+const google = "https://www.google.com/url?q=";
+
+describe("copied Studio links", () => {
+  const parse = (value: string) => passwordLink(value, project, "recovery", site);
+
+  it.each([resetLink, safe + encodeURIComponent(resetLink) + "&data=tracking",
+    google + encodeURIComponent(resetLink) + "&source=gmail",
+    "https://www.google.com/url?sa=D&url=" + encodeURIComponent(resetLink)])(
+    "parses one trusted verification link inside %s", value => {
+      expect(parse(value)).toEqual({ token_hash: "hashed" });
+    });
+
+  it.each([callback, site + "/" + resetFragment, "http://localhost:3000/" + resetFragment,
+    "http://127.0.0.1:3000/admin/reset-password" + resetFragment, safe + encodeURIComponent(callback)])(
+    "validates a copied recovery redirect on %s", value => {
+      expect(parse(value)).toEqual({ access_token: "access", refresh_token: "refresh" });
+    });
+
+  it("separates invitation and recovery callbacks", () => {
+    const url = site + "/admin/activate" + fragment;
+    expect(passwordLink(url, project, "invite", site)).toEqual({ access_token: "access", refresh_token: "refresh" });
+    expect(parse(url)).toBeNull();
+    expect(parse(site + "/admin/activate" + resetFragment)).toBeNull();
+    expect(passwordLink(callback, project, "invite", site)).toBeNull();
+  });
+
+  it.each([
+    callback.replace("https:", "http:"), callback.replace("portfolio.", "user@portfolio."),
+    callback.replace(".invalid", ".invalid.evil"), "http://localhost:3001/" + resetFragment,
+    "http://localhost:3000/other" + resetFragment, callback.replace("#", "?token=extra#"),
+    callback + "&error_code=otp_expired", callback + "&access_token=again", callback + "&code=extra",
+    resetLink + "&redirect_to=a&redirect_to=b", resetLink + "&error=expired",
+    safe + encodeURIComponent(link), safe + encodeURIComponent("javascript:alert(1)"),
+    safe + encodeURIComponent(google + encodeURIComponent(resetLink)), safe + encodeURIComponent(resetLink) + "&url=b",
+    safe.replace("outlook.com", "outlook.com.evil") + encodeURIComponent(resetLink),
+    safe.replace("https:", "http:") + encodeURIComponent(resetLink),
+    google + encodeURIComponent(resetLink) + "&url=b", google + encodeURIComponent(resetLink) + "&token=extra",
+    google + encodeURIComponent(callback.replace("portfolio.", "other.")),
+    google + encodeURIComponent(resetLink) + fragment,
+  ])("rejects unsafe or ambiguous copied URL %s", value => {
+    expect(parse(value)).toBeNull();
+  });
+});
 
 function fakeClient(owner = true, confirmed = true, refreshedSession = "session") {
   const user = { id: "owner", invited_at: "earlier", email_confirmed_at: confirmed ? "now" : null };

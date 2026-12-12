@@ -23,11 +23,12 @@ async function signIn(form:FormData){
   }
   const db=await session();
   if(!db)redirect("/admin/login?error=setup");
-  const email=String(form.get("email")||"");
+  const email=String(form.get("email")||"").trim();
   if(email.length>254||password.length>256)redirect("/admin/login?error=credentials");
-  const {error}=await db.auth.signInWithPassword({email,password});
+  const {data,error}=await db.auth.signInWithPassword({email,password});
   if(error)redirect("/admin/login?error=credentials");
-  if(!await owner()){await db.auth.signOut();redirect("/admin/login?error=credentials");}
+  const {data:allowed}=await db.rpc("is_owner");
+  if(!data.user?.email_confirmed_at || allowed!==true){await db.auth.signOut({scope:"local"});redirect("/admin/login?error=credentials");}
   redirect("/admin");
 }
 export default async function Login({searchParams}:{searchParams:Promise<{error?:string}>}){
@@ -44,6 +45,7 @@ export default async function Login({searchParams}:{searchParams:Promise<{error?
         {configured&&<label>Email<input name="email" type="email" autoComplete="username" required/></label>}
         <label>Password<input name="password" type="password" autoComplete="current-password" maxLength={256} required/></label>
         <button className="button primary">Sign in</button>
+        {configured&&<Link className="text-link" href="/admin/reset-password">Forgot password?</Link>}
         {error&&<p role="alert">Sign-in failed. Check the owner credentials and try again later.</p>}
       </form>}
   </div>;
