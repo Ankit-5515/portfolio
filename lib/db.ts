@@ -6,14 +6,18 @@ import { cache } from "react";
 import { publicFallback, readPublication } from "./read-publication";
 import { localPublished, localSession, sessionCookie } from "./local-studio";
 
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-export const configured = Boolean(url && key);
-export const localStudio = !url && !key && (process.env.NODE_ENV === "development" || process.env.DIMENSION_LOCAL_STUDIO === "1");
+import { boundedFetch, supabaseConfig } from "./supabase-config";
+
+const rawUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const rawKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+const config = supabaseConfig(rawUrl, rawKey);
+export const configured = Boolean(config);
+export const localStudio = process.env.VERCEL !== "1" && !rawUrl && !rawKey && (process.env.NODE_ENV === "development" || process.env.DIMENSION_LOCAL_STUDIO === "1");
 export async function session() {
-  if (!url || !key) return null;
+  if (!config) return null;
   const jar = await cookies();
-  return createServerClient(url, key, {
+  return createServerClient(config.url, config.key, {
+    global: { fetch: boundedFetch },
     cookies: {
       getAll: () => jar.getAll(),
       setAll(values) { try { values.forEach(({ name, value, options }) => jar.set(name, value, options)); }
@@ -28,21 +32,23 @@ export async function owner() {
   }
   const db = await session();
   if (!db) return null;
-  const { data } = await db.auth.getUser();
-  if (!data.user?.email_confirmed_at) return null;
-  const { data: allowed } = await db.rpc("is_owner");
-  return allowed === true ? {kind:"supabase" as const,client:db} : null;
+  try {
+    const { data, error } = await db.auth.getUser();
+    if (error || !data.user?.email_confirmed_at) return null;
+    const { data: allowed, error: lookupError } = await db.rpc("is_owner");
+    return !lookupError && allowed === true ? {kind:"supabase" as const,client:db} : null;
+  } catch { return null; }
 }
 export const published = cache(async () => {
   await connection();
   if(localStudio){
     return localPublished()??publicFallback;
   }
-  if (!url || !key) return publicFallback;
+  if (!config) return publicFallback;
   return readPublication(() => {
-    const db = createClient(url, key, {
+    const db = createClient(config.url, config.key, {
       auth: { persistSession: false },
-      global: { fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }) }
+      global: { fetch: boundedFetch }
     });
     return db.from("publication").select("body").eq("id", 1)
       .abortSignal(AbortSignal.timeout(4000)).retry(false).maybeSingle();
@@ -50,5 +56,5 @@ export const published = cache(async () => {
 });
 export function service() {
   const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  return url && secret ? createClient(url,secret,{ auth:{ persistSession:false } }) : null;
+  return config && secret?.trim() ? createClient(config.url,secret.trim(),{ auth:{ persistSession:false }, global: { fetch: boundedFetch } }) : null;
 }

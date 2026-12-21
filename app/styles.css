@@ -428,3 +428,25 @@ p{line-height:1.65}svg{flex-shrink:0}
   .exhibition-landing .exhibit-links { margin-top: 6px }
   .exhibition-landing .hud-controls > button { margin-inline: 5px }
 }
+
+/* Recruiter-friendly, non-WebGL portfolio overview. */
+.professional-page { padding-block: clamp(36px, 7vw, 96px); }
+.professional-hero { display:grid; grid-template-columns:minmax(0, 1.1fr) minmax(0, .9fr); align-items:center; gap:clamp(24px, 5vw, 72px); padding-bottom:clamp(35px, 6vw, 88px); }
+.professional-hero h1 { font-size:clamp(46px,7vw,110px); line-height:.98; margin:18px 0 24px; overflow-wrap:anywhere; }
+.professional-headline { font-family:var(--display),sans-serif; font-size:clamp(22px,3vw,38px); font-weight:650; line-height:1.17; letter-spacing:-.045em; margin-bottom:18px; }
+.professional-headline span { color:var(--accent); }
+.professional-intro { max-width:70ch; font-size:clamp(15px,1.3vw,18px); color:var(--muted); margin-bottom:18px; }
+.professional-visual { aspect-ratio:4/5; min-height:240px; position:relative; overflow:hidden; background:var(--surface); border:1px solid var(--line); }
+.professional-index { display:flex; flex-wrap:wrap; gap:6px 24px; padding-block:12px; border-block:1px solid var(--line); }
+.professional-index a { display:inline-flex; align-items:center; min-height:44px; font-size:13px; color:var(--muted); }
+.professional-index a:hover { color:var(--text); }
+.professional-section { scroll-margin-top:24px; padding-block:clamp(36px,6vw,76px); border-bottom:1px solid var(--line); }
+.professional-section-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px; margin-bottom:28px; }
+.professional-section-heading h2 { font-size:clamp(30px,4vw,58px); }
+.professional-section .lede { max-width:70ch; font-size:clamp(18px,2vw,28px); }
+@media(max-width: 1000px) { .professional-hero { grid-template-columns:1fr 0.8fr; } .desktop-nav { gap:14px; } }
+@media(max-width: 850px) { .professional-hero { grid-template-columns:1fr; } .professional-visual { aspect-ratio:16/9; min-height:0; } }
+@media(max-width: 760px) { .professional-index { gap:2px 15px; } .professional-section-heading { margin-bottom:20px; } }
+
+.professional-visual img { object-fit:cover; object-position:center; }
+@media(min-width:761px) and (max-width:940px) { .desktop-nav,.top-actions .exhibit-link { display:none; } .mobile-menu { display:block; } }

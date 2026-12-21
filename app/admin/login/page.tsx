@@ -2,6 +2,7 @@ import Link from "next/link";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { owner, session, configured, localStudio } from "@/lib/db";
+import { backendUnavailable } from "@/lib/supabase-config";
 import { configuredPassword, localSignIn, prepareLocalOwner, sessionCookie, sessionDuration } from "@/lib/local-studio";
 
 async function allowLocalLogin(){
@@ -25,11 +26,21 @@ async function signIn(form:FormData){
   if(!db)redirect("/admin/login?error=setup");
   const email=String(form.get("email")||"").trim();
   if(email.length>254||password.length>256)redirect("/admin/login?error=credentials");
-  const {data,error}=await db.auth.signInWithPassword({email,password});
-  if(error)redirect("/admin/login?error=credentials");
-  const {data:allowed}=await db.rpc("is_owner");
-  if(!data.user?.email_confirmed_at || allowed!==true){await db.auth.signOut({scope:"local"});redirect("/admin/login?error=credentials");}
-  redirect("/admin");
+  let outcome = "credentials";
+  try {
+    const {data,error}=await db.auth.signInWithPassword({email,password});
+    if (error) outcome = backendUnavailable(error) ? "unavailable" : error.status === 429 ? "limited" : "credentials";
+    else {
+      const {data:allowed,error:lookupError}=await db.rpc("is_owner");
+      if(!lookupError && data.user?.email_confirmed_at && allowed===true) outcome = "success";
+      else {
+        outcome = lookupError ? "unavailable" : "credentials";
+        await db.auth.signOut({scope:"local"});
+      }
+    }
+  } catch { outcome = "unavailable"; }
+  if (outcome === "success") redirect("/admin");
+  redirect(`/admin/login?error=${outcome}`);
 }
 export default async function Login({searchParams}:{searchParams:Promise<{error?:string}>}){
   if(await owner())redirect("/admin");
@@ -46,7 +57,7 @@ export default async function Login({searchParams}:{searchParams:Promise<{error?
         <label>Password<input name="password" type="password" autoComplete="current-password" maxLength={256} required/></label>
         <button className="button primary">Sign in</button>
         {configured&&<Link className="text-link" href="/admin/reset-password">Forgot password?</Link>}
-        {error&&<p role="alert">Sign-in failed. Check the owner credentials and try again later.</p>}
+        {error&&<p role="alert">{error === "unavailable" ? "The Studio database or authentication service is temporarily unavailable. Your password has not been rejected. Check the Supabase project status and try again." : error === "limited" ? "Too many attempts. Wait before trying again." : error === "setup" ? "Studio is not configured on this deployment." : "Sign-in failed. Check your verified owner credentials."}</p>}
       </form>}
   </div>;
 }

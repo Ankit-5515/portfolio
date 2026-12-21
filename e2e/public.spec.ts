@@ -323,3 +323,14 @@ test("captures seeded homepage paint timings",async({page},info)=>{
   await info.attach("paint-metrics",{body:JSON.stringify(sample),contentType:"application/json"});
   await page.screenshot({path:info.outputPath("homepage.png"),animations:"disabled"});
 });
+
+
+test("professional overview gives recruiters direct access without WebGL", async ({page}) => {
+  await page.goto("/portfolio");
+  await expect(page.getByRole("heading",{name:"Ankit Kumar",level:1})).toBeVisible();
+  await expect(page.locator("canvas")).toHaveCount(0);
+  await expect(page.getByRole("navigation",{name:"Portfolio sections"})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Technical capabilities",exact:true})).toBeVisible();
+  await page.getByRole("link",{name:"View projects",exact:true}).click();
+  await expect(page).toHaveURL(/\/work$/);
+});
