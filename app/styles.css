@@ -432,6 +432,8 @@ p{line-height:1.65}svg{flex-shrink:0}
 /* Recruiter-friendly, non-WebGL portfolio overview. */
 .professional-page { padding-block: clamp(36px, 7vw, 96px); }
 .professional-hero { display:grid; grid-template-columns:minmax(0, 1.1fr) minmax(0, .9fr); align-items:center; gap:clamp(24px, 5vw, 72px); padding-bottom:clamp(35px, 6vw, 88px); }
+.professional-hero .available { color:var(--muted); }
+.site[data-mode=light] .professional-hero .available i { background:#167847; }
 .professional-hero h1 { font-size:clamp(46px,7vw,110px); line-height:.98; margin:18px 0 24px; overflow-wrap:anywhere; }
 .professional-headline { font-family:var(--display),sans-serif; font-size:clamp(22px,3vw,38px); font-weight:650; line-height:1.17; letter-spacing:-.045em; margin-bottom:18px; }
 .professional-headline span { color:var(--accent); }
