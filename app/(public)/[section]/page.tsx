@@ -18,7 +18,7 @@ export default async function Page({params}:Props) {
   const name=section as PublicSection;
   const data=await published();
   const {title,intro,image}=data.pages[name];
-  return <div className="shell inner-page">
+  return <div className="shell inner-page" data-section={name}>
     <p className="eyebrow"><span/> Portfolio</p>
     <h1>{title}</h1>
     {image&&<Image unoptimized className="case-image" src={image} alt="" width={1200} height={675}/>}

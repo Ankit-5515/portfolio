@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowUpRight, Download } from "lucide-react";
 import type { Content, PublicSection } from "@/lib/content";
+import { SkillTree } from "./skill-tree";
 import { ProjectGrid } from "./projects";
 import { ContactForm } from "./contact-form";
 import { EducationRoadmap } from "./education-roadmap";
@@ -10,7 +11,8 @@ import { ExperienceTimeline } from "./experience-timeline";
 export function SectionContent({name,data}:{name:PublicSection;data:Content}) {
   const projects=data.projects.filter(project=>project.visible);
   switch(name) {
-    case "work": return <ProjectGrid projects={projects.sort((a,b)=>Number(b.featured)-Number(a.featured))} filter/>;
+    case "skills": return <SkillTree items={data.skills} motion={data.animations.enabled}/>;
+    case "work": return <ProjectGrid motion={data.animations.enabled} projects={projects.sort((a,b)=>Number(b.featured)-Number(a.featured))} filter/>;
     case "education": return <EducationRoadmap items={[...data.education, ...data.certifications]} motion={data.animations.enabled}/>;
     case "experience": return <ExperienceTimeline items={data.experience} motion={data.animations.enabled}/>;
     case "about": return <>
@@ -34,7 +36,7 @@ export function SectionContent({name,data}:{name:PublicSection;data:Content}) {
         </article>)}
       </section>}
     </>;
-    case "lab": return <ProjectGrid filter projects={projects.filter(project=>["Artificial intelligence","Machine learning","Research & engineering"].includes(project.category))}/>;
+    case "lab": return <ProjectGrid motion={data.animations.enabled} filter projects={projects.filter(project=>["Artificial intelligence","Machine learning","Research & engineering"].includes(project.category))}/>;
     case "resume": return <div className="resume-panel"><h3>{data.profile.name}</h3><p>{data.resume.description}</p>
       {data.resume.file?<><Link className="button primary" href="/resume/download" prefetch={false}><Download size={17}/> Download PDF</Link>
         <iframe title="Résumé PDF preview" src={data.resume.file} loading="lazy"/></>:<Link className="button" href="/experience">View professional experience <ArrowUpRight size={17}/></Link>}</div>;

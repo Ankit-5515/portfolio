@@ -5,11 +5,12 @@ import { seed } from "../lib/seed";
 
 describe("public portfolio arrangement", () => {
   it("orders the requested links and preserves additional navigation", () => {
-    const extra = { label: "Extra", href: "/skills" };
-    expect(portfolioNavigation([...seed.navigation, extra])).toEqual([
+    const extra = { label: "Extra", href: "/lab" };
+    expect(portfolioNavigation([...seed.navigation, { label: "Technical capabilities", href: "/skills" }, extra])).toEqual([
       { label: "About", href: "/about" },
       { label: "Projects", href: "/work" },
       { label: "Experience", href: "/experience" },
+      { label: "Skills", href: "/skills" },
       { label: "Education", href: "/education" },
       { label: "Contact", href: "/contact" },
       { label: "Overview", href: "/portfolio" }, extra

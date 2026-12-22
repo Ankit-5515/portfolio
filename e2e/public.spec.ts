@@ -349,7 +349,7 @@ test("header and room directory follow the requested order", async ({ page }, in
   if (mobile) await page.getByLabel("Open menu").click();
   const nav = page.getByRole("navigation", {name: mobile ? "Mobile" : "Main", exact: true});
   await expect(nav.getByRole("link").first()).toHaveText("About");
-  expect((await nav.getByRole("link").allTextContents()).slice(0, 6)).toEqual(["About", "Projects", "Experience", "Education", "Contact", "Overview"]);
+  expect((await nav.getByRole("link").allTextContents()).slice(0, 7)).toEqual(["About", "Projects", "Experience", "Skills", "Education", "Contact", "Overview"]);
   if (mobile) await page.getByLabel("Open menu").click();
   await page.getByText("Rooms", {exact:true}).click();
   const directory = page.locator(".directory");
@@ -377,4 +377,52 @@ test("education roadmap preserves records and supports reduced motion", async ({
   await expect(roadmap).toBeVisible();
   expect(await roadmap.evaluate(element => element.getAnimations({subtree:true}).length)).toBe(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test("Skills opens the published branches from the header and respects reduced motion", async ({page}, info) => {
+  await page.emulateMedia({reducedMotion: "reduce"});
+  await page.goto("/work");
+  if (info.project.name === "mobile") await page.getByLabel("Open menu").click();
+  await page.getByRole("link", {name: "Skills", exact: true}).click();
+  await expect(page).toHaveURL(/\/skills$/);
+  const tree = page.getByRole("list", {name:"Skill groups",exact:true});
+  await expect(tree.getByRole("heading")).toHaveText(seed.skills.map(item => item.title));
+  for (const item of seed.skills) {
+    const leaves = tree.getByRole("list", {name:item.title,exact:true});
+    await expect(leaves.getByRole("listitem")).toHaveText(item.description.split(",").map(label => label.trim()));
+    if (item.subtitle) await expect(tree).toContainText(item.subtitle);
+  }
+  expect(await tree.evaluate(node => node.getAnimations({subtree:true}).length)).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test("project cards filter by tool, recover from no matches and open the full case study", async ({page}) => {
+  await page.goto("/work");
+  const search = page.getByRole("searchbox", {name:"Search projects"});
+  await search.fill("Express.js");
+  const list = page.getByRole("list", {name:"Projects", exact:true});
+  await expect(list.getByRole("listitem")).toHaveCount(1);
+  await expect(list.getByRole("heading", {name:"Evenjo"})).toBeVisible();
+  await search.fill("no-matches-for-this-query");
+  await page.getByRole("button", {name:"Clear filters"}).click();
+  await expect(list.getByRole("listitem")).toHaveCount(seed.projects.filter(project => project.visible).length);
+  await page.getByRole("combobox", {name:"Category"}).selectOption({label:"Product engineering"});
+  await list.getByRole("link", {name:/Evenjo/}).click();
+  await expect(page).toHaveURL(/\/work\/evenjo$/);
+  await expect(page.getByRole("main")).toContainText(seed.projects[0].description);
+});
+
+test("skill branches and projects animate on entry with motion enabled", async ({page}) => {
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await page.addInitScript(() => document.addEventListener("animationstart", event => {
+    if (event.target instanceof Element && event.target.closest("main [data-reveal]")) {
+      performance.mark("entry-animation");
+    }
+  }));
+  for (const route of ["/skills", "/work"]) {
+    await page.goto(route);
+    await expect(page.locator("main [data-reveal]").first()).toHaveAttribute("data-shown", "true");
+    await expect.poll(() => page.evaluate(() => performance.getEntriesByName("entry-animation").length)).toBeGreaterThan(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  }
 });
