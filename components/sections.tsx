@@ -4,12 +4,14 @@ import { ArrowUpRight, Download } from "lucide-react";
 import type { Content, PublicSection } from "@/lib/content";
 import { ProjectGrid } from "./projects";
 import { ContactForm } from "./contact-form";
+import { EducationRoadmap } from "./education-roadmap";
 import { ExperienceTimeline } from "./experience-timeline";
 
 export function SectionContent({name,data}:{name:PublicSection;data:Content}) {
   const projects=data.projects.filter(project=>project.visible);
   switch(name) {
     case "work": return <ProjectGrid projects={projects.sort((a,b)=>Number(b.featured)-Number(a.featured))} filter/>;
+    case "education": return <EducationRoadmap items={[...data.education, ...data.certifications]} motion={data.animations.enabled}/>;
     case "experience": return <ExperienceTimeline items={data.experience} motion={data.animations.enabled}/>;
     case "about": return <>
       <div className="about-content">
@@ -42,7 +44,7 @@ export function SectionContent({name,data}:{name:PublicSection;data:Content}) {
       {data.profile.linkedin&&<a href={data.profile.linkedin}>LinkedIn <ArrowUpRight size={15}/></a>}</div><ContactForm/></div>;
     case "privacy": return null;
     default: {
-      const items=name==="education"?[...data.education,...data.certifications]:data[name];
+      const items=data[name];
       return items.length?<div className="records">{items.map((item,index)=><article key={item.title+index}>
         <span className="mono record-index">{String(index+1).padStart(2,"0")}</span><div><h3>{item.title}</h3><p className="subtitle">{item.subtitle}</p><p>{item.description}</p>{item.link&&<a href={item.link}>Details <ArrowUpRight size={15}/></a>}</div>
         {item.image&&<Image unoptimized width={90} height={110} src={item.image} alt={item.title}/>}</article>)}</div>:<p>There are no published entries yet.</p>;

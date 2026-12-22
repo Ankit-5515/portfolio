@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Grid2X2, ScanLine } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Github, Grid2X2, Linkedin, ScanLine } from "lucide-react";
 import { Component, useRef, useState, useSyncExternalStore, type PointerEvent, type ReactNode } from "react";
 import type { Content, Project, Room } from "@/lib/content";
 
@@ -15,10 +15,11 @@ let webGLSupported: boolean | undefined;
 
 type Quality = "full" | "light";
 type SceneState = "loading" | "ready" | "unavailable";
-type Presentation = Pick<Content["profile"], "headline" | "subhead" | "intro" | "availability">;
+type Presentation = Pick<Content["profile"], "headline" | "subhead" | "intro" | "availability" | "github" | "linkedin">;
 const destinationLabels: Record<string, string> = {
   "/about": "About me", "/work": "View portfolio", "/lab": "Explore AI projects",
-  "/skills": "View skills", "/experience": "View experience", "/contact": "Get in touch"
+  "/skills": "View skills", "/experience": "View experience", "/education": "View education",
+  "/achievements": "View achievements", "/resume": "View résumé", "/contact": "Get in touch", "/portfolio": "View overview"
 };
 
 function subscribeHash(listener: () => void) {
@@ -224,6 +225,10 @@ export function Exhibition({
             {showIntroduction && profile.subhead && <p className="exhibit-subhead">{profile.subhead}</p>}
             <p className="exhibit-description">{showIntroduction ? profile.intro || room.description : room.description}</p>
             {showIntroduction && profile.intro && room.description && <p className="exhibit-context">{room.description}</p>}
+            {showIntroduction && (profile.github || profile.linkedin) && <div className="exhibit-socials" aria-label="Social profiles">
+              {profile.github && <a className="button glass" href={profile.github} target="_blank" rel="noopener noreferrer"><Github size={15} aria-hidden="true" /> GitHub <ArrowUpRight size={12} aria-hidden="true" /></a>}
+              {profile.linkedin && <a className="button glass" href={profile.linkedin} target="_blank" rel="noopener noreferrer"><Linkedin size={15} aria-hidden="true" /> LinkedIn <ArrowUpRight size={12} aria-hidden="true" /></a>}
+            </div>}
             {project && <p className="exhibit-context">{project.title} · {project.category}</p>}
             {sceneState === "unavailable" && (
               <div className="scene-notice" role="status">

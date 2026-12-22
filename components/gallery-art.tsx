@@ -304,8 +304,87 @@ function Partnership({ accent }: { accent: string }) {
   );
 }
 
+function Biography({ accent }: { accent: string }) {
+  return <group rotation={[0, -.12, 0]}>
+    <Plate width={1.85} height={2.25} depth={.13} radius={.12} position={[0, 0, -.12]} color={darkMetal} />
+    <mesh position={[0, .39, .15]}>
+      <sphereGeometry args={[.39, 24, 18]} />
+      <meshStandardMaterial color={metal} roughness={.46} metalness={.2} />
+    </mesh>
+    <mesh position={[0, -.43, .17]} scale={[.72, .47, .27]}>
+      <sphereGeometry args={[1, 24, 18]} />
+      <meshStandardMaterial color={metal} roughness={.46} metalness={.2} />
+    </mesh>
+    <Block position={[0, -.93, .08]} size={[.75, .045, .04]} color={accent} glow />
+  </group>;
+}
+
+function Collection({ accent }: { accent: string }) {
+  return <group rotation={[0, -.18, 0]}>
+    {[-.86, 0, .86].map((x, index) => <group key={x} position={[x, index === 1 ? .12 : -.07, index === 1 ? .18 : -.12]}>
+      <Plate width={.76} height={1.69} depth={.12} radius={.06} position={[0, 0, 0]} color={darkMetal} />
+      <Block position={[0, .28, .075]} size={[.59, .69, .025]} color={index === 1 ? accent : metal} polished />
+      {[0, 1, 2].map(line => <Block key={line} position={[0, -.24 - line * .14, .08]} size={[.52 - line * .06, .032, .015]} color={line === 0 ? metal : shadowMetal} />)}
+    </group>)}
+  </group>;
+}
+
+function EducationPath({ accent }: { accent: string }) {
+  return <group rotation={[0, -.2, 0]}>
+    {[0, 1, 2, 3].map(step => <group key={step} position={[-.81 + .54 * step, -.75 + .35 * step, 0]}>
+      <Block size={[.53, .28, 1.05]} color={step % 2 ? darkMetal : metal} polished />
+      <Block position={[0, .16, .36]} size={[.45, .03, .045]} color={accent} glow />
+      <Block position={[0, .04, .54]} size={[.37, .025, .015]} color={warmLight} />
+    </group>)}
+    <mesh position={[.81, .73, 0]}>
+      <cylinderGeometry args={[.10, .10, .52, 16]} />
+      <meshStandardMaterial color={metal} metalness={.4} roughness={.4} />
+    </mesh>
+    <mesh position={[.81, 1.03, 0]} rotation={[0, .35, 0]}>
+      <boxGeometry args={[.69, .1, .69]} />
+      <meshStandardMaterial color={accent} metalness={.3} roughness={.35} />
+    </mesh>
+  </group>;
+}
+
+function DocumentSculpture({ accent }: { accent: string }) {
+  return <group rotation={[0, -.12, 0]}>
+    <Plate width={1.64} height={2.14} depth={.12} radius={.09} position={[0, 0, 0]} color={metal} />
+    <Block position={[-.42, .67, .07]} size={[.32, .30, .025]} color={accent} polished />
+    {[.7, .53, .21, .03, -.15, -.45, -.63, -.81].map((y, i) => <Block key={y} position={[i < 2 ? .27 : 0, y, .08]} size={[i < 2 ? .63 : 1.19 - (i % 3) * .14, .035, .022]} color={darkMetal} />)}
+  </group>;
+}
+
+function AchievementSculpture({ accent }: { accent: string }) {
+  return <group>
+    <mesh position={[0, .15, 0]}>
+      <torusGeometry args={[.65, .14, 14, 40]} />
+      <meshStandardMaterial color={metal} metalness={.5} roughness={.31} />
+    </mesh>
+    <mesh position={[0, .15, 0]} rotation={[Math.PI / 2, 0, 0]}>
+      <cylinderGeometry args={[.56, .56, .16, 32]} />
+      <meshStandardMaterial color={accent} metalness={.33} roughness={.35} />
+    </mesh>
+    <Block position={[0, -.65, 0]} size={[.3, .45, .22]} color={darkMetal} />
+    <Block position={[0, -.95, 0]} size={[1.15, .18, .72]} color={metal} polished />
+  </group>;
+}
+
+function OverviewSculpture({ accent }: { accent: string }) {
+  return <group rotation={[0, -.23, 0]}>
+    {Array.from({length: 6}, (_, index) => {
+      const x = (index % 3 - 1) * .64;
+      const y = Math.floor(index / 3) * .65 - .35;
+      return <group key={index} position={[x, y, 0]}>
+        <Plate width={.56} height={.56} depth={.17 + (index % 3) * .08} radius={.07} position={[0, 0, 0]} color={index === 4 ? accent : metal} />
+        <Block position={[0, -.13, .22]} size={[.26, .035, .03]} color={darkMetal} />
+      </group>;
+    })}
+  </group>;
+}
+
 function Exhibit({ slug, accent }: { slug: string; accent: string }) {
-  switch (slug) {
+  switch (slug.replace(/^(section-[a-z]+)-\d+$/, "$1")) {
     case "atrium": return <Monogram />;
     case "product": return <ProductDisplay accent={accent} />;
     case "research": return <ResearchStation accent={accent} />;
@@ -313,6 +392,15 @@ function Exhibit({ slug, accent }: { slug: string; accent: string }) {
     case "studio": return <Processor accent={accent} />;
     case "archive": return <Archive accent={accent} />;
     case "collaboration": return <Partnership accent={accent} />;
+    case "section-about": return <Biography accent={accent} />;
+    case "section-work": return <Collection accent={accent} />;
+    case "section-education": return <EducationPath accent={accent} />;
+    case "section-resume": return <DocumentSculpture accent={accent} />;
+    case "section-achievements": return <AchievementSculpture accent={accent} />;
+    case "section-portfolio": return <OverviewSculpture accent={accent} />;
+    case "section-skills": return <Processor accent={accent} />;
+    case "section-experience": return <Archive accent={accent} />;
+    case "section-contact": return <Partnership accent={accent} />;
     default: return (
       <mesh rotation={[.25, .32, .16]}>
         <octahedronGeometry args={[1.04]} />

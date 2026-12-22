@@ -2,11 +2,12 @@ import Link from "next/link";
 import { ArrowUpRight, Menu, ScanLine } from "lucide-react";
 import { published } from "@/lib/db";
 import type { CSSProperties } from "react";
+import { portfolioNavigation } from "@/lib/portfolio-presentation";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 export default async function PublicLayout({children}:{children:React.ReactNode}) {
   const { profile,navigation,theme,animations } = await published();
-  const links = navigation.some(item => item.href === "/portfolio") ? navigation : [{label:"Overview",href:"/portfolio"}, ...navigation];
+  const links = portfolioNavigation(navigation);
   const homeLink = <Link className="brand" href="/" aria-label={`${profile.name || profile.brand} homepage`}>
     <b>{profile.brand || profile.name}</b>
   </Link>;

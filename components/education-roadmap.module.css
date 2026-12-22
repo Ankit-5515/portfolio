@@ -1,0 +1,102 @@
+.roadmap {
+  --rail: 50%;
+  --space: 24px;
+  --marker: 44px;
+  --branch: 44px;
+  position: relative;
+  display: grid;
+  gap: var(--space);
+  list-style: none;
+  margin: 0;
+  padding: 8px 0 24px;
+}
+.stage {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: calc(var(--branch) * 2);
+  min-width: 0;
+}
+.path {
+  position: absolute;
+  top: calc(var(--marker) / 2);
+  left: calc(var(--rail) - 1px);
+  width: 2px;
+  height: calc(100% + var(--space));
+  background: var(--line);
+}
+.stage:last-child .path { display: none; }
+.path::after {
+  content: "";
+  display: block;
+  height: 100%;
+  background: linear-gradient(var(--accent), color-mix(in srgb, var(--accent) 52%, transparent));
+  transform-origin: top;
+}
+.marker {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: calc(var(--rail) - var(--marker) / 2);
+  width: var(--marker);
+  height: var(--marker);
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 58%, transparent);
+  background: var(--surface);
+  border-radius: 50%;
+  box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.card {
+  position: relative;
+  min-width: 0;
+  grid-column: 1;
+  padding: clamp(20px, 3.3vw, 38px);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: radial-gradient(ellipse at top left, color-mix(in srgb, var(--accent) 7%, transparent), transparent 75%), var(--surface);
+  overflow-wrap: anywhere;
+}
+.stage:nth-child(even) .card { grid-column: 2; }
+.card::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--marker) / 2);
+  left: 100%;
+  width: calc(var(--branch) - var(--marker) / 2);
+  height: 1px;
+  background: color-mix(in srgb, var(--accent) 58%, var(--line));
+}
+.stage:nth-child(even) .card::before { left: auto; right: 100%; }
+.card h3 {
+  font-size: clamp(23px, 2.5vw, 35px);
+  line-height: 1.15;
+  letter-spacing: -.04em;
+  text-wrap: balance;
+}
+.image { width: 64px; height: 64px; object-fit: contain; border-radius: 6px; margin-bottom: 16px; }
+.institution { margin-top: 12px; font-weight: 650; font-size: clamp(16px, 1.6vw, 21px); line-height: 1.4; }
+.description { margin-top: 10px; color: var(--muted); font-size: 15px; line-height: 1.62; white-space: pre-line; }
+.link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 8px; color: var(--accent); font-size: 14px; font-weight: 650; }
+.link:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+@media (max-width: 800px) {
+  .roadmap { --rail: 20px; --marker: 38px; --branch: 32px; --space: 20px; }
+  .stage { grid-template-columns: minmax(0, 1fr); padding-left: calc(var(--rail) + var(--branch)); }
+  .stage:nth-child(even) .card { grid-column: 1; }
+  .card::before, .stage:nth-child(even) .card::before { left: auto; right: 100%; }
+  .marker svg { width: 18px; height: 18px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .roadmap[data-motion="enabled"] .stage[data-revealed] .path::after { animation: trace 650ms cubic-bezier(.25,.65,.3,1) var(--delay, 0ms) backwards; }
+  .roadmap[data-motion="enabled"] .stage[data-revealed] .marker { animation: mark 560ms ease-out var(--delay, 0ms) backwards; }
+  .roadmap[data-motion="enabled"] .stage[data-revealed] .card { animation: arrive 550ms cubic-bezier(.2,.75,.25,1) var(--delay, 0ms) backwards; }
+}
+@keyframes trace { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes mark {
+  from { transform: scale(.78); }
+  45% { box-shadow: 0 0 0 9px color-mix(in srgb, var(--accent) 14%, transparent); }
+  to { transform: scale(1); }
+}
+@keyframes arrive { from { opacity: .75; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }

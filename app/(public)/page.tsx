@@ -1,10 +1,12 @@
 import { Exhibition } from "@/components/exhibition";
+import { arrangePublicRooms } from "@/lib/portfolio-presentation";
 import { published } from "@/lib/db";
 
 export const metadata = { alternates: { canonical: "/" } };
 
 export default async function Home() {
-  const { profile, projects, rooms, animations } = await published();
+  const data = await published();
+  const { profile, projects, animations } = data;
   const person = {
     "@context": "https://schema.org",
     "@type": "Person",
@@ -21,9 +23,11 @@ export default async function Home() {
           headline: profile.headline,
           subhead: profile.subhead,
           intro: profile.intro,
-          availability: profile.availability
+          availability: profile.availability,
+          github: profile.github,
+          linkedin: profile.linkedin
         }}
-        rooms={rooms.filter(room => room.visible)}
+        rooms={arrangePublicRooms(data)}
         projects={projects.filter(project => project.visible).map(({slug, title, category, link}) =>
           ({slug, title, category, link}))}
         motion={animations.enabled}

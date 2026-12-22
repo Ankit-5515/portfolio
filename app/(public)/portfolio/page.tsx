@@ -1,7 +1,8 @@
 import Link from "next/link";
-import Image from "next/image";
 import { ArrowUpRight, Download, ScanLine } from "lucide-react";
 import { published } from "@/lib/db";
+import { overviewSections } from "@/lib/portfolio-presentation";
+import type { Content } from "@/lib/content";
 import { SectionContent } from "@/components/sections";
 
 export const metadata = { title: "Professional portfolio", alternates: { canonical: "/portfolio" } };
@@ -9,7 +10,12 @@ export const metadata = { title: "Professional portfolio", alternates: { canonic
 export default async function Portfolio() {
   const data = await published();
   const { profile, pages, resume } = data;
-  const sections = [...new Set(data.sections)].filter(name => name !== "achievements" || data.achievements.length > 0);
+  const sections = overviewSections(data);
+  const renderSection = (name: Content["sections"][number]) => <section className="professional-section" key={name} id={name} aria-labelledby={`${name}-heading`}>
+    <div className="professional-section-heading"><h2 id={`${name}-heading`}>{pages[name].title}</h2><Link className="text-link" href={`/${name}`}>Open page <ArrowUpRight size={15}/></Link></div>
+    {pages[name].intro && name!=="contact" && <p className="professional-intro">{pages[name].intro}</p>}
+    <SectionContent name={name} data={data}/>
+  </section>;
   return <div className="shell professional-page">
     <header className="professional-hero">
       <div>
@@ -23,15 +29,11 @@ export default async function Portfolio() {
           <Link className="text-link" href="/"><ScanLine size={16}/> Explore in 3D</Link>
         </div>
       </div>
-      <div className="professional-visual"><Image src={profile.entrance || data.seo.image || "/entrance.webp"} alt="" fill unoptimized sizes="(max-width: 850px) 100vw, 40vw" priority /></div>
     </header>
+    {renderSection("about")}
     <nav className="professional-index" aria-label="Portfolio sections">
       {sections.map(name=><a key={name} href={`#${name}`}>{pages[name].title}</a>)}
     </nav>
-    {sections.map(name=><section className="professional-section" key={name} id={name} aria-labelledby={`${name}-heading`}>
-      <div className="professional-section-heading"><h2 id={`${name}-heading`}>{pages[name].title}</h2><Link className="text-link" href={`/${name}`}>Open page <ArrowUpRight size={15}/></Link></div>
-      {pages[name].intro && name!=="contact" && <p className="professional-intro">{pages[name].intro}</p>}
-      <SectionContent name={name} data={data}/>
-    </section>)}
+    {sections.filter(name => name !== "about").map(renderSection)}
   </div>;
 }
