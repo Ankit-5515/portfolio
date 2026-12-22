@@ -18,19 +18,36 @@ export function overviewSections(data: Content): Content["sections"] {
     .filter(name => name !== "achievements" || data.achievements.length > 0);
 }
 
+// Only the exhibition is shortened; the separate portfolio pages and navigation stay available.
+const omittedRoomLinks = new Set(["/about", "/work", "/resume", "/contact", "/portfolio", "/work/polar-twin"]);
+
+function roomParagraph(room: Room): Room {
+  const examples: Record<string, string> = {
+    "/work/evenjo": "From discovering college events to joining student communities, Evenjo brings the experience into one place. I build practical features around those everyday needs.",
+    "/skills": "I use Python to build prediction models and React, Node.js and MongoDB to develop Evenjo. Git helps me track changes as projects grow.",
+    "/experience": "At Evenjo, I work on full-stack product development. During my BeeSkilled LMS internship, I prepared data, trained machine learning models and evaluated the results.",
+    "/education": "I completed Classes 10 and 12 at Sainik School Korukonda. I am pursuing my BCA at Dr. Harisingh Gour Vishwavidyalaya, applying classroom concepts to practical projects.",
+  };
+  const example = examples[room.link];
+  if (!example || room.description.includes(example)) return room;
+  return { ...room, description: [room.description.trim(), example].filter(Boolean).join(" ") };
+}
+
 /** Arrange the public exhibition without writing to the published or draft content. */
 export function arrangePublicRooms(data: Content): Room[] {
   const visibleProjects = new Set(data.projects.filter(project => project.visible).map(project => project.slug));
-  const saved = data.rooms.filter(room => room.visible && (!room.project || visibleProjects.has(room.project)));
-  if (!saved.length) return [];
-  const entrance = saved.find(room => room.slug === "atrium") ?? saved[0];
+  const visible = data.rooms.filter(room => room.visible && (!room.project || visibleProjects.has(room.project)));
+  if (!visible.length) return [];
+  const entrance = visible.find(room => room.slug === "atrium") ?? visible[0];
+  const saved = visible.filter(room => room.slug !== entrance.slug &&
+    room.slug !== "research" && !omittedRoomLinks.has(room.link));
   const result = [entrance];
   const used = new Set([entrance.slug]);
   const reserved = new Set(data.rooms.map(room => room.slug));
 
   function append(room: Room) {
     if (!used.has(room.slug)) {
-      result.push(room);
+      result.push(roomParagraph(room));
       used.add(room.slug);
     }
   }
@@ -51,9 +68,7 @@ export function arrangePublicRooms(data: Content): Room[] {
   }
 
   const intro = (key: keyof Content["pages"], fallback: string) => data.pages[key].intro.trim() || fallback;
-  section("/about", "About", intro("about", "Get to know me, my background and the story behind my work."));
-  section("/work", "Projects", intro("work", "Explore my projects, case studies and the technologies behind them."));
-  // Preserve project-specific exhibits and their saved copy and deep links.
+  // Keep the featured project and other eligible saved exhibits, not the general Projects room.
   saved.filter(room => room.project || room.link.startsWith("/work/") || room.link === "/lab").forEach(append);
   const enabled = (name: Content["sections"][number]) => data.sections.includes(name) || saved.some(room => room.link === `/${name}`);
   if (enabled("skills")) section("/skills", "Skills", intro("skills", "Explore the tools and technologies I work with."));
@@ -62,10 +77,6 @@ export function arrangePublicRooms(data: Content): Room[] {
   if (enabled("achievements") && (data.achievements.length || saved.some(room => room.link === "/achievements"))) {
     section("/achievements", "Achievements", intro("achievements", "Explore my milestones and achievements."));
   }
-  if (enabled("resume")) section("/resume", "Résumé", intro("resume", data.resume.description || "View my résumé."));
-  section("/contact", "Contact", intro("contact", "Get in touch to discuss opportunities and collaborations."));
-  saved.filter(room => room.link !== "/portfolio").forEach(append);
-  section("/portfolio", "Overview", "Explore my complete portfolio, from my background to projects and professional experience.");
-  saved.filter(room => room.link === "/portfolio").forEach(append);
+  saved.forEach(append);
   return result;
 }

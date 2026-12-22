@@ -79,8 +79,9 @@ test("homepage leads to a project case study",async({page})=>{
 });
 test("exhibition directory and deep linking work without motion",async({page},info)=>{
   await page.emulateMedia({reducedMotion:"reduce"});
-  await page.goto("/#research");
-  await expect(page.getByRole("heading",{name:roomTitle("research"),exact:true})).toBeVisible();
+  await page.goto("/#product");
+  await expect(page.getByRole("heading",{name:roomTitle("product"),exact:true})).toBeVisible();
+  await expect(page.locator(".exhibit-description")).toContainText("Evenjo brings the experience into one place");
   await page.getByRole("button",{name:"Next room"}).click();
   await expect(page).toHaveURL(/#intelligence$/);
   await expect(page.getByRole("heading",{name:roomTitle("intelligence"),exact:true})).toBeVisible();
@@ -351,8 +352,11 @@ test("header and room directory follow the requested order", async ({ page }, in
   expect((await nav.getByRole("link").allTextContents()).slice(0, 6)).toEqual(["About", "Projects", "Experience", "Education", "Contact", "Overview"]);
   if (mobile) await page.getByLabel("Open menu").click();
   await page.getByText("Rooms", {exact:true}).click();
-  await page.locator(".directory").getByRole("button", {name: /Education/}).click();
+  const directory = page.locator(".directory");
+  expect(await directory.getByRole("button").allTextContents()).toEqual(rooms.map((room, index) => `${String(index + 1).padStart(2, "0")} ${room.title}`));
+  await directory.getByRole("button", {name: /Education/}).click();
   await expect(page.getByRole("heading", {name:"Education", exact:true})).toBeVisible();
+  await expect(page.locator(".exhibit-description")).toContainText("Sainik School Korukonda");
   await page.getByRole("link", {name:"View education", exact:true}).click();
   await expect(page).toHaveURL(/\/education$/);
 });

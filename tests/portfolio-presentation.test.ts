@@ -16,20 +16,37 @@ describe("public portfolio arrangement", () => {
     ]);
   });
 
-  it("preserves saved room objects and gives each published section its own room", () => {
+  it("removes only the requested exhibition rooms and keeps their pages and content", () => {
     const data = publicSnapshot(seed);
     const before = structuredClone(data);
     const rooms = arrangePublicRooms(data);
     expect(data).toEqual(before);
     expect(rooms[0]).toEqual(data.rooms[0]);
-    for (const saved of data.rooms) expect(rooms.find(room => room.slug === saved.slug)).toEqual(saved);
-    const paths = rooms.slice(1).map(room => room.link);
-    const primary = portfolioNavigation([]).map(link => link.href);
-    expect(paths.filter(path => primary.includes(path))).toEqual(primary);
-    expect(paths).toContain("/skills");
-    expect(paths).toContain("/resume");
+    expect(rooms.map(room => room.link)).toEqual([
+      "/about", "/work/evenjo", "/lab", "/skills", "/experience", "/education"
+    ]);
+    expect(rooms.some(room => room.slug === "research" || room.slug === "collaboration")).toBe(false);
+    expect(rooms.find(room => room.slug === "product")?.description).toContain("Evenjo");
+    expect(rooms.find(room => room.slug === "studio")?.description).toContain("Python");
+    expect(rooms.find(room => room.slug === "archive")?.description).toContain("BeeSkilled LMS");
+    expect(rooms.find(room => room.link === "/education")?.description).toContain("Sainik School Korukonda");
+    for (const saved of data.rooms.filter(room => ["product", "studio", "archive", "intelligence"].includes(room.slug))) {
+      const displayed = rooms.find(room => room.slug === saved.slug);
+      expect(displayed?.description).toContain(saved.description);
+      expect({...displayed, description: saved.description}).toEqual(saved);
+    }
     expect(new Set(rooms.map(room => room.slug)).size).toBe(rooms.length);
     expect(arrangePublicRooms(data)).toEqual(rooms);
+  });
+
+  it("does not resurrect explicitly saved section rooms that have been removed", () => {
+    const data = structuredClone(seed);
+    for (const [index, link] of ["/about", "/work", "/resume", "/contact", "/portfolio", "/work/polar-twin"].entries()) {
+      data.rooms.push({...data.rooms[0], slug: `extra-${index}`, link, project: "", visible: true});
+    }
+    const rooms = arrangePublicRooms(data);
+    expect(rooms.some(room => room.slug.startsWith("extra-"))).toBe(false);
+    expect(rooms[0]).toEqual(data.rooms[0]);
   });
 
   it("does not expose a room whose linked project has been hidden", () => {
@@ -45,7 +62,7 @@ describe("public portfolio arrangement", () => {
     data.education[0].description = "Updated educational details";
     data.pages.education.intro = "My saved academic journey";
     const before = structuredClone(data);
-    expect(arrangePublicRooms(data).find(room => room.link === "/education")?.description).toBe(data.pages.education.intro);
+    expect(arrangePublicRooms(data).find(room => room.link === "/education")?.description).toContain(data.pages.education.intro);
     expect(overviewSections(data)[0]).toBe("about");
     expect(data).toEqual(before);
   });
