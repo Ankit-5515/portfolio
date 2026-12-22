@@ -4,7 +4,7 @@ Ankit Kumar’s professional portfolio, with a live 3D exhibition at `/` and a p
 
 ## Run locally
 
-Use Node.js 22.13 or newer. Run `npm ci` and `npm run dev`, then open `http://localhost:3000`. The 3D exhibition opens directly. Browsers without WebGL can still browse the room details and portfolio links.
+Use Node.js 22.13 or newer. Run `npm ci` and `npm run dev`, then open `http://localhost:3000`. The 3D exhibition opens directly. Browsers without WebGL can still browse the room details and portfolio links. Open `/portfolio` (Overview) for the professional, non-WebGL page. Its section order, content and imagery use the same published Studio data.
 
 ### Start editing locally
 
@@ -60,3 +60,9 @@ Confirm the canonical origin, owner login, contact persistence, and public publi
 The browser tests fail on React hydration diagnostics, including recoverable errors. If the only difference in the warning is `data-new-gr-c-s-check-loaded` and `data-gr-ext-installed` on `<body>`, turn off Grammarly for the portfolio site and hard-refresh. [Grammarly's per-site instructions](https://support.grammarly.com/hc/en-us/articles/115000091612-Turn-off-Grammarly-on-one-or-more-websites)
 
 See [the Studio guide](docs/studio.md) and [the implementation report](docs/report.md).
+
+### Troubleshooting a deployed database connection
+
+If the deployment is Ready but runtime logs report `[portfolio] Publication unavailable (status=0 code=ENOTFOUND)`, verify that the Supabase project is active and that `NEXT_PUBLIC_SUPABASE_URL` points to its exact API origin. The endpoint, publishable key and server-only service-role key must all come from that same project. Never mix keys from different projects. Check that `publication`, `draft`, `owners`, `revisions`, `messages`, the owner-checking RPC and storage bucket exist before redirecting an existing production deployment to another database. Preserve and export any existing data first. Do not clear credentials just to silence errors.
+
+The ordinary portfolio pages remain readable from the bundled, visible seed during a connection failure. Studio denies unauthorized access, never overwrites an inaccessible draft, and distinguishes temporary backend failure from invalid credentials. After changing Vercel environment variables, deploy a fresh build and validate public reads, the owner sign-in, an actual draft/publication and contact persistence.

@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
 import { messageSchema } from "@/lib/content";
 import { localStudio, service } from "@/lib/db";
+import { backendUnavailable } from "@/lib/supabase-config";
 import { saveLocalMessage } from "@/lib/local-studio";
 
 export async function POST(request: Request) {
@@ -20,7 +21,8 @@ export async function POST(request: Request) {
       if(!db||!salt)return Response.json({error:"The contact inbox is currently unavailable."},{status:503});
       const ip=request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim()||"local";
       const contactKey=createHmac("sha256",salt).update(ip).digest("hex");
-      const {error,data}=await db.rpc("submit_dimension",{payload:parsed.data,contact_key:contactKey});
+      const {error,data,status}=await db.rpc("submit_dimension",{payload:parsed.data,contact_key:contactKey});
+      if(error && backendUnavailable({...error,status}))return Response.json({error:"The contact inbox is temporarily unavailable. Please try again later."},{status:503});
       if(error)throw new Error("Contact submission failed.");
       saved=data===true;
     }

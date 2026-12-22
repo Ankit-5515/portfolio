@@ -10,7 +10,7 @@ export default defineConfig({
   timeout:90_000,
   workers:1,
   use:{baseURL:"http://127.0.0.1:3210",channel:process.env.PLAYWRIGHT_CHANNEL||undefined,
-    launchOptions:process.env.DIMENSION_E2E_SOFTWARE_GL?{args:["--use-angle=swiftshader","--enable-unsafe-swiftshader"]}:undefined},
+    launchOptions:{...(process.env.PLAYWRIGHT_EXECUTABLE_PATH?{executablePath:process.env.PLAYWRIGHT_EXECUTABLE_PATH}:{}),...(process.env.DIMENSION_E2E_SOFTWARE_GL?{args:["--use-angle=swiftshader","--enable-unsafe-swiftshader"]}:{})}},
   projects:[{name:"chromium",use:{...devices["Desktop Chrome"]}},{name:"mobile",use:{...devices["Pixel 7"]}}],
   webServer:{command:`npm run ${production?"start":"dev"} -- --hostname 127.0.0.1 --port 3210`,url:"http://127.0.0.1:3210",
     env:{

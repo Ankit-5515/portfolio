@@ -6,6 +6,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 
 export default async function PublicLayout({children}:{children:React.ReactNode}) {
   const { profile,navigation,theme,animations } = await published();
+  const links = navigation.some(item => item.href === "/portfolio") ? navigation : [{label:"Overview",href:"/portfolio"}, ...navigation];
   const homeLink = <Link className="brand" href="/" aria-label={`${profile.name || profile.brand} homepage`}>
     <b>{profile.brand || profile.name}</b>
   </Link>;
@@ -15,11 +16,11 @@ export default async function PublicLayout({children}:{children:React.ReactNode}
     <a className="skip" href="#main">Skip to content</a>
     <header className="topbar"><div className="shell top-inner">
       {homeLink}
-      <nav aria-label="Main" className="desktop-nav">{navigation.map(({label,href})=><Link key={label+href} href={href}>{label}</Link>)}</nav>
+      <nav aria-label="Main" className="desktop-nav">{links.map(({label,href})=><Link key={label+href} href={href}>{label}</Link>)}</nav>
       <div className="top-actions"><Link className="exhibit-link" href="/"><ScanLine size={16}/> Exhibition</Link>
         <Link className="button small" href="/resume">Résumé <ArrowUpRight size={15}/></Link>
         <ThemeToggle />
-        <details className="mobile-menu"><summary aria-label="Open menu"><Menu size={22}/></summary><nav aria-label="Mobile">{[...navigation,{label:"Exhibition",href:"/"}].map(({label,href})=><a href={href} key={label+href}>{label}</a>)}</nav></details>
+        <details className="mobile-menu"><summary aria-label="Open menu"><Menu size={22}/></summary><nav aria-label="Mobile">{[...links,{label:"Exhibition",href:"/"}].map(({label,href})=><a href={href} key={label+href}>{label}</a>)}</nav></details>
       </div>
     </div></header>
     <main id="main">{children}</main>
