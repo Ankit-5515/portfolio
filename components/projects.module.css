@@ -155,3 +155,26 @@
   .title { margin-block: 5px; }
   .art { aspect-ratio: 2 / 1; }
 }
+
+@media (max-width: 767px) {
+  .grid { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .toolbar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-bottom: 22px; }
+  .search { max-width: none; }
+  .toolbar input, .toolbar select { font-size: 16px; min-height: 48px; }
+  .card { border-radius: 17px; box-shadow: 0 8px 22px -15px #0008; }
+  .art { aspect-ratio: 16 / 9; content-visibility: auto; }
+  .body { padding: 16px; }
+  .title { margin-block: 8px; }
+  .title h3 { font-size: clamp(22px, 5.8vw, 28px); }
+  .arrow { color: var(--accent); width: 36px; height: 36px; }
+  .summary { font-size: 16px; line-height: 1.5; -webkit-line-clamp: 3; }
+  .category, .status { font-size: 12px; }
+  .card:active { border-color: var(--accent); }
+  .card:active .arrow { background: var(--accent); color: var(--background); }
+}
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  .collection[data-motion="on"] .item[data-shown] { animation-duration: 280ms; }
+  .collection[data-motion="on"] .card, .collection[data-motion="on"] .card :is(.art img, .constellation, .arrow svg) { transition-duration: 240ms; }
+  .collection[data-motion="on"] .card:is(:hover, :focus-visible) .art::after { animation-duration: 280ms; }
+  .collection[data-motion="on"] .card:active { transform: scale(.986); }
+}

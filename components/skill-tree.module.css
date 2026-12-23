@@ -191,3 +191,21 @@
   .leaf { font-size: 13px; }
   .leaf > span { padding: 6px 9px; }
 }
+
+@media (max-width: 767px) {
+  .tree { padding-bottom: 8px; }
+  .tree .branch { --wait: calc(var(--order, 0) * 90ms); padding-right: 0; }
+  .name p, .tree .leaf { font-size: 16px; }
+  .tree .leaves { gap: 8px; }
+  .leaf { min-width: 0; max-width: 100%; }
+  .leaf > span { min-height: 40px; padding: 8px 10px; border-radius: 11px; }
+}
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  .tree[data-motion="on"] .crown[data-shown] .root,
+  .tree[data-motion="on"] .branch[data-shown]::before,
+  .tree[data-motion="on"] .branch[data-shown]::after,
+  .tree[data-motion="on"] .branch[data-shown] .category { animation-duration: 280ms; }
+  .tree[data-motion="on"] .branch[data-shown] .leaf {
+    animation-duration: 240ms; animation-delay: calc(var(--wait) + 130ms + var(--leaf) * 40ms);
+  }
+}

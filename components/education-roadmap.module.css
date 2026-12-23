@@ -100,3 +100,14 @@
   to { transform: scale(1); }
 }
 @keyframes arrive { from { opacity: .75; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+@media (max-width: 767px) {
+  .roadmap { --rail: 17px; --marker: 34px; --branch: 26px; --space: 18px; }
+  .card { padding: clamp(15px, 4vw, 20px); border-radius: 16px; }
+  .card h3 { font-size: clamp(21px, 5.6vw, 26px); }
+  .description { font-size: 16px; margin-top: 8px; }
+}
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  .roadmap[data-motion="enabled"] .stage[data-revealed] :is(.card, .marker),
+  .roadmap[data-motion="enabled"] .stage[data-revealed] .path::after { animation-duration: 290ms; }
+}

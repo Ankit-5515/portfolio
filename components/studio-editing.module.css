@@ -139,3 +139,11 @@
     position: static;
   }
 }
+
+@media (max-width: 767px) {
+  .actions { position: static; }
+  .help, .filePlaceholder { font-size: 16px; }
+  .group, .mediaField, .assetCard { padding: 10px; border-radius: 12px; }
+  .attachedFile, .filePicker { max-width: 100%; white-space: normal; }
+  .assetCard strong { overflow-wrap: anywhere; white-space: normal; }
+}
