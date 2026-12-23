@@ -65,6 +65,28 @@ async function expectFinishedTransition(history: JSHandle<RoomTransition[]>, off
   }, { timeout: transitionTimeout, message: `The camera reaches and settles in ${destination}` }).toBe(true);
 }
 
+async function swipeRoom(page: Page, direction = 1, target = ".scene") {
+  const box = await page.locator(target).boundingBox();
+  if (!box) throw new Error("The swipe surface is missing");
+  const touch = await page.context().newCDPSession(page);
+  try {
+    for (const position of [.25, .1, -.1, -.25]) {
+      await touch.send("Input.dispatchTouchEvent", {
+        type: position === .25 ? "touchStart" : "touchMove",
+        touchPoints: [{ x: box.x + box.width * (.5 + direction * position), y: box.y + box.height / 2 }]
+      });
+    }
+    await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  } finally {
+    await touch.detach();
+  }
+}
+
+async function advanceRoom(page: Page) {
+  if (page.viewportSize()!.width <= 767) await swipeRoom(page);
+  else await page.getByRole("button", { name: "Next room", exact: true }).click();
+}
+
 test("homepage leads to a project case study",async({page})=>{
   await page.goto("/");
   await expect(page.getByRole("heading",{name:/Ideas deserve to exist/})).toBeVisible();
@@ -82,7 +104,7 @@ test("exhibition directory and deep linking work without motion",async({page},in
   await page.goto("/#product");
   await expect(page.getByRole("heading",{name:roomTitle("product"),exact:true})).toBeVisible();
   await expect(page.locator(".exhibit-description")).toContainText("Evenjo brings the experience into one place");
-  await page.getByRole("button",{name:"Next room"}).click();
+  await advanceRoom(page);
   await expect(page).toHaveURL(/#intelligence$/);
   await expect(page.getByRole("heading",{name:roomTitle("intelligence"),exact:true})).toBeVisible();
   const mobile=info.project.name==="mobile";
@@ -160,7 +182,10 @@ test("landing content and navigation fit the viewport",async({page},info)=>{
     expect(overflow.vertical).toBeLessThanOrEqual(0);
     await expect(page.getByRole("link",{name:"View portfolio",exact:true})).toBeInViewport({ratio:1});
     await expect(page.getByText("Open to opportunities",{exact:true})).toBeInViewport({ratio:1});
-    await expect(page.getByRole("button",{name:"Next room",exact:true})).toBeInViewport({ratio:1});
+    if (info.project.name === "mobile") {
+      await expect(page.locator(".hud-controls")).toBeHidden();
+      await expect(page.getByLabel("Rendering quality")).toBeHidden();
+    } else await expect(page.getByRole("button",{name:"Next room",exact:true})).toBeInViewport({ratio:1});
     await expect(page.getByRole("navigation",{name:"Footer"}).getByRole("link",{name:"Studio"})).toBeInViewport({ratio:1});
     await expect(page.getByText("Live 3D exhibition",{exact:true})).toHaveCount(0);
   }
@@ -184,8 +209,9 @@ test("homepage opens in 3D and quality controls keep WebGL active",async({page})
   await expect(canvas).toBeVisible();
   await expect.poll(()=>canvas.evaluate(element=>(element as HTMLCanvasElement).getContext("webgl2")!==null)).toBe(true);
   await expect(quality.getByRole("option",{name:/static/i})).toHaveCount(0);
-  await quality.selectOption("light");
-  await page.getByRole("button",{name:"Next room"}).click();
+  if (page.viewportSize()!.width <= 767) await expect(quality).toBeHidden();
+  else await quality.selectOption("light");
+  await advanceRoom(page);
   await expect(page.getByRole("heading",{name:roomTitle(rooms[1].slug),exact:true})).toBeVisible();
   await expect(canvas).toBeVisible();
   await page.reload();
@@ -196,11 +222,10 @@ test("homepage opens in 3D and quality controls keep WebGL active",async({page})
 test("room transitions settle throughout the exhibition and wrap to the entrance", async ({ page }, info) => {
   const exhibition = await openMotionExhibition(page);
   const history = await observeRoomTransitions(exhibition);
-  const next = exhibition.getByRole("button", { name: "Next room", exact: true });
   for (const room of [...rooms.slice(1), rooms[0]]) {
     await test.step(`Reach ${room.title}`, async () => {
       const offset = await history.evaluate(entries => entries.length);
-      await next.click();
+      await advanceRoom(page);
       await expectFinishedTransition(history, offset, room.slug);
       await expect(page).toHaveURL(new RegExp(`#${room.slug}$`));
       await expect(exhibition).toHaveAttribute("data-room", room.slug);
@@ -224,24 +249,11 @@ test("room transitions settle throughout the exhibition and wrap to the entrance
   await expect(exhibition).toHaveAttribute("data-scene", "ready");
   if (info.project.name === "mobile") {
     await test.step("Swipe left and right on the 3D stage", async () => {
-      const touch = await page.context().newCDPSession(page);
-      try {
-        for (const [direction, destination] of [[1, rooms[1]], [-1, rooms[0]]] as const) {
-          const box = await exhibition.locator(".scene canvas").boundingBox();
-          if (!box) throw new Error("The 3D stage is missing");
-          const offset = await history.evaluate(entries => entries.length);
-          for (const position of [.25, .1, -.1, -.25]) {
-            await touch.send("Input.dispatchTouchEvent", {
-              type: position === .25 ? "touchStart" : "touchMove",
-              touchPoints: [{ x: box.x + box.width * (.5 + direction * position), y: box.y + box.height / 2 }]
-            });
-          }
-          await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-          await expectFinishedTransition(history, offset, destination.slug);
-          await expect(exhibition.locator(".gallery-viewport")).toHaveAttribute("data-rendered-room", destination.slug);
-        }
-      } finally {
-        await touch.detach();
+      for (const [direction, destination] of [[1, rooms[1]], [-1, rooms[0]]] as const) {
+        const offset = await history.evaluate(entries => entries.length);
+        await swipeRoom(page, direction);
+        await expectFinishedTransition(history, offset, destination.slug);
+        await expect(exhibition.locator(".gallery-viewport")).toHaveAttribute("data-rendered-room", destination.slug);
       }
     });
   }
@@ -259,11 +271,13 @@ test("rapid room navigation reaches the last selected destination", async ({ pag
       if (element.getAttribute("data-transition") !== "moving" || element.getAttribute("data-room") !== remaining[0]) return;
       remaining.shift();
       if (!remaining.length) observer.disconnect();
-      next.click();
+      if (window.matchMedia("(max-width: 767px)").matches) {
+        element.querySelector(".exhibit-card")?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+      } else next.click();
     });
     observer.observe(element, { attributeFilter: ["data-room", "data-transition"] });
   }, destinations.slice(0, -1).map(room => room.slug));
-  await exhibition.getByRole("button", { name: "Next room", exact: true }).click();
+  await advanceRoom(page);
   const last = destinations[destinations.length - 1];
   await expectFinishedTransition(history, 0, last.slug);
   await expect(exhibition).toHaveAttribute("data-room", last.slug);
@@ -277,7 +291,7 @@ test("reduced motion skips camera travel but still opens the selected room in 3D
   const exhibition = await openMotionExhibition(page, "reduce");
   const history = await observeRoomTransitions(exhibition);
   const next = rooms[1];
-  await exhibition.getByRole("button", { name: "Next room", exact: true }).click();
+  await advanceRoom(page);
   await expect(exhibition).toHaveAttribute("data-room", next.slug);
   await exhibition.evaluate(() => new Promise<void>(resolve => {
     requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
@@ -351,10 +365,15 @@ test("header and room directory follow the requested order", async ({ page }, in
   await expect(nav.getByRole("link").first()).toHaveText("About");
   expect((await nav.getByRole("link").allTextContents()).slice(0, 7)).toEqual(["About", "Projects", "Experience", "Skills", "Education", "Contact", "Overview"]);
   if (mobile) await page.getByLabel("Open menu").click();
-  await page.getByText("Rooms", {exact:true}).click();
-  const directory = page.locator(".directory");
-  expect(await directory.getByRole("button").allTextContents()).toEqual(rooms.map((room, index) => `${String(index + 1).padStart(2, "0")} ${room.title}`));
-  await directory.getByRole("button", {name: /Education/}).click();
+  if (mobile) {
+    await expect(page.locator(".directory")).toBeHidden();
+    await swipeRoom(page, -1);
+  } else {
+    await page.getByText("Rooms", {exact:true}).click();
+    const directory = page.locator(".directory");
+    expect(await directory.getByRole("button").allTextContents()).toEqual(rooms.map((room, index) => `${String(index + 1).padStart(2, "0")} ${room.title}`));
+    await directory.getByRole("button", {name: /Education/}).click();
+  }
   await expect(page.getByRole("heading", {name:"Education", exact:true})).toBeVisible();
   await expect(page.locator(".exhibit-description")).toContainText("Sainik School Korukonda");
   await page.getByRole("link", {name:"View education", exact:true}).click();
@@ -425,4 +444,31 @@ test("skill branches and projects animate on entry with motion enabled", async (
     await expect.poll(() => page.evaluate(() => performance.getEntriesByName("entry-animation").length)).toBeGreaterThan(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   }
+});
+
+test("phone room descriptions collapse only on overflow and reset after swiping", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/#product");
+  const text = page.locator(".exhibit-description");
+  const toggle = page.locator(".room-more");
+  await expect(toggle).toHaveAccessibleName("Read more");
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  expect(await text.evaluate(p => p.clientHeight / parseFloat(getComputedStyle(p).lineHeight))).toBe(3);
+  await toggle.click();
+  await expect(toggle).toHaveAccessibleName("Read less");
+  expect(await text.evaluate(p => p.scrollHeight <= p.clientHeight + 1)).toBe(true);
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await toggle.click();
+  await swipeRoom(page, 1, ".exhibit-description");
+  await expect(page).toHaveURL(/#intelligence$/);
+  await swipeRoom(page, -1);
+  await expect(page).toHaveURL(/#product$/);
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await expect(toggle).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Next room" })).toBeVisible();
+  await expect(page.getByLabel("Rendering quality")).toBeVisible();
+  expect(await text.evaluate(p => p.scrollHeight <= p.clientHeight + 1)).toBe(true);
 });

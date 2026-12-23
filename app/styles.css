@@ -646,3 +646,42 @@ p{line-height:1.65}svg{flex-shrink:0}
 @media (max-width: 365px) {
   .site .footer nav { justify-content: space-between; flex: 1 0 100%; }
 }
+
+/* On phones the public gallery is swiped directly. Keep Studio controls intact. */
+@media (max-width: 767px) {
+  .exhibition-landing .hud-top, .exhibition-landing .hud-controls { display: none; }
+  .exhibition-landing .exhibit-card { touch-action: pan-y pinch-zoom; }
+  .exhibition-landing[data-scene="unavailable"] { grid-template-rows: 0 auto; }
+  .exhibition-landing:has(.room-more[aria-expanded="true"]) .scene {
+    min-height: min(var(--stage-height, 0px), 60svh);
+  }
+  .exhibition-landing .exhibit-description[data-collapsed="true"] {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+  }
+  .exhibition-landing .room-more {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 44px;
+    padding: 0;
+    color: #ff9179;
+    font-size: 15px;
+    font-weight: 600;
+    border-radius: 7px;
+  }
+  .room-more[aria-expanded="true"] svg { transform: rotate(180deg); }
+  .room-more + .exhibit-context, .exhibition-landing .room-more + .exhibit-links { margin-top: 2px; }
+}
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  .exhibition-landing[data-motion="on"] .room-more svg { transition: transform 220ms ease; }
+}
+@media (max-width: 359px) {
+  .exhibition-landing .exhibit-card .exhibit-links .button:not(:only-child) {
+    flex-basis: auto;
+    gap: 4px;
+    text-align: center;
+  }
+}

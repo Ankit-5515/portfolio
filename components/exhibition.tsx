@@ -2,8 +2,8 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Github, Grid2X2, Linkedin, ScanLine } from "lucide-react";
-import { Component, useRef, useState, useSyncExternalStore, type PointerEvent, type ReactNode } from "react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, Github, Grid2X2, Linkedin, ScanLine } from "lucide-react";
+import { Component, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type PointerEvent, type ReactNode } from "react";
 import type { Content, Project, Room } from "@/lib/content";
 
 const Gallery = dynamic(() => import("./gallery-scene"), { ssr: false });
@@ -37,6 +37,52 @@ function subscribeVisibility(listener: () => void) {
 }
 
 const reducedMotion = "(prefers-reduced-motion: reduce)";
+const phoneWidth = "(max-width: 767px)";
+const isPhone = () => window.matchMedia(phoneWidth).matches;
+
+function subscribeWidth(listener: () => void) {
+  const query = window.matchMedia(phoneWidth);
+  query.addEventListener("change", listener);
+  return () => query.removeEventListener("change", listener);
+}
+
+function PhoneDescription({ text }: { text: string }) {
+  const id = useId();
+  const paragraph = useRef<HTMLParagraphElement>(null);
+  const [long, setLong] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+
+  useLayoutEffect(() => {
+    const node = paragraph.current;
+    if (!node) return;
+    const measure = () => {
+      const line = parseFloat(getComputedStyle(node).lineHeight);
+      setLong(node.scrollHeight > 3 * line + 1);
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    document.fonts.addEventListener("loadingdone", measure);
+    measure();
+    return () => {
+      observer.disconnect();
+      document.fonts.removeEventListener("loadingdone", measure);
+    };
+  }, [text]);
+
+  function toggle() {
+    // Keep the artwork in place as the extra text opens below it.
+    const scene = paragraph.current?.closest(".exhibition-landing")?.querySelector<HTMLElement>(".scene");
+    if (!expanded && scene) scene.style.setProperty("--stage-height", scene.getBoundingClientRect().height + "px");
+    setExpanded(value => !value);
+  }
+
+  return <>
+    <p id={id} ref={paragraph} className="exhibit-description" data-collapsed={long && !expanded}>{text}</p>
+    {long && <button type="button" className="room-more" aria-controls={id} aria-expanded={expanded} onClick={toggle}>
+      {expanded ? "Read less" : "Read more"} <ChevronDown aria-hidden="true" size={16}/>
+    </button>}
+  </>;
+}
 
 function subscribeMotion(listener: () => void) {
   const preference = window.matchMedia(reducedMotion);
@@ -112,6 +158,7 @@ export function Exhibition({
   const hash = useSyncExternalStore(subscribeHash, () => window.location.hash.slice(1), emptySnapshot);
   const visible = useSyncExternalStore(subscribeVisibility, () => !document.hidden, serverVisibility);
   const reduced = useSyncExternalStore(subscribeMotion, () => window.matchMedia(reducedMotion).matches, serverMotion);
+  const phone = useSyncExternalStore(subscribeWidth, isPhone, serverMotion) && !preview;
   const savedQuality = useSyncExternalStore<Quality>(subscribeQuality, preferredQuality, () => "full");
   const supported = useSyncExternalStore(subscribeCapability, supportsWebGL, () => true);
   const [qualityOverride, setQualityOverride] = useState<Quality>();
@@ -142,6 +189,10 @@ export function Exhibition({
   }
 
   function startSwipe(event: PointerEvent<HTMLDivElement>) {
+    if (event.target instanceof Element && event.target.closest("a, button, input, select, textarea")) {
+      swipe.current = null;
+      return;
+    }
     swipe.current = event.pointerType === "touch" && event.isPrimary && rooms.length > 1
       ? {id: event.pointerId, x: event.clientX, y: event.clientY} : null;
   }
@@ -173,6 +224,7 @@ export function Exhibition({
 
   const project = projects.find(item => item.slug === room.project);
   const showIntroduction = !preview && index === 0 && profile;
+  const description = showIntroduction ? profile.intro || room.description : room.description;
   const roomLinkLabel = destinationLabels[room.link] ?? (project ? "View case study" : "View details");
   const roomNumber = String(index + 1).padStart(2, "0");
   const roomCount = String(rooms.length).padStart(2, "0");
@@ -217,13 +269,23 @@ export function Exhibition({
           </label>
         </div>
         <div className="hud-bottom">
-          <div className="exhibit-card" tabIndex={preview ? undefined : 0} aria-live="polite">
+          <div className="exhibit-card" tabIndex={preview ? undefined : 0} aria-live="polite"
+            onPointerDownCapture={phone ? startSwipe : undefined}
+            onPointerUpCapture={phone ? finishSwipe : undefined}
+            onPointerCancelCapture={phone ? () => { swipe.current = null; } : undefined}
+            onKeyDown={phone ? event => {
+              if (event.target !== event.currentTarget || event.altKey || event.metaKey || event.ctrlKey) return;
+              if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+                event.preventDefault();
+                step(event.key === "ArrowRight" ? 1 : -1);
+              }
+            } : undefined}>
             <p className="eyebrow"><span /> Room {roomNumber} / {roomCount}{showIntroduction && ` · ${room.title}`}
               <span className="room-progress" aria-hidden="true"><i style={{transform: `scaleX(${(index + 1) / rooms.length})`}} /></span>
             </p>
             <h1>{showIntroduction ? profile.headline || room.title : room.title}</h1>
             {showIntroduction && profile.subhead && <p className="exhibit-subhead">{profile.subhead}</p>}
-            <p className="exhibit-description">{showIntroduction ? profile.intro || room.description : room.description}</p>
+            {phone ? <PhoneDescription key={room.slug} text={description}/> : <p className="exhibit-description">{description}</p>}
             {showIntroduction && profile.intro && room.description && <p className="exhibit-context">{room.description}</p>}
             {showIntroduction && (profile.github || profile.linkedin) && <div className="exhibit-socials" aria-label="Social profiles">
               {profile.github && <a className="button glass" href={profile.github} target="_blank" rel="noopener noreferrer"><Github size={15} aria-hidden="true" /> GitHub <ArrowUpRight size={12} aria-hidden="true" /></a>}
