@@ -626,6 +626,7 @@ p{line-height:1.65}svg{flex-shrink:0}
   .studio-shell .login h1, .studio-body h1 { font-size: clamp(30px, 8vw, 42px); }
 }
 @media (max-width: 767px) and (max-height: 740px) {
+  .exhibition-landing:has(.exhibit-subhead) { grid-template-rows: minmax(162px, 1fr) auto; }
   .exhibition-landing .exhibit-card h1 { font-size: 30px; margin-block: 7px; }
   .exhibition-landing .exhibit-card { padding-block: 8px 14px; }
   .exhibition-landing .exhibit-socials, .exhibition-landing .exhibit-links { margin-top: 9px; }
