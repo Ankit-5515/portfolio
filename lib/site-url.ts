@@ -18,3 +18,13 @@ export function siteUrl(env: Record<string, string | undefined> = process.env): 
   }
   return new URL("http://localhost:3000");
 }
+
+// Public links must never point to a preview deployment or a developer's machine.
+export function canonicalOrigin(env: Record<string, string | undefined> = process.env) {
+  const url = siteUrl(env);
+  if (/^(?:www\.)?ankitkumar\.tech$|\.vercel\.app$|^localhost$|^127\.|^\[::1\]$/i.test(url.hostname)
+      || !env.NEXT_PUBLIC_SITE_URL?.trim()) {
+    return new URL("https://www.ankitkumar.tech");
+  }
+  return url;
+}

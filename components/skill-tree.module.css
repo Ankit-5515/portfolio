@@ -56,7 +56,7 @@
 .symbol img { object-fit: contain; max-height: 28px; }
 .name { min-height: 86px; display: flex; flex-direction: column; align-items: center; }
 .name::after { content: ""; width: 1px; margin-top: 9px; background: var(--copper); flex: 1 0 7px; }
-.name h3 { font-size: clamp(17px, 1.42vw, 21px); line-height: 1.21; letter-spacing: -.04em; text-wrap: balance; }
+.name :is(h2, h3) { font-size: clamp(17px, 1.42vw, 21px); line-height: 1.21; letter-spacing: -.04em; text-wrap: balance; }
 .name p { font-size: 12px; color: var(--muted); margin-top: 3px; }
 .tree .leaves {
   position: relative;
@@ -168,7 +168,7 @@
   .symbol { align-self: start; }
   .name { min-height: 0; align-items: start; }
   .name::after { display: none; }
-  .name h3 { font-size: clamp(18px, 3.7vw, 23px); }
+  .name :is(h2, h3) { font-size: clamp(18px, 3.7vw, 23px); }
   .tree .leaves { display: flex; flex-wrap: wrap; gap: 7px; max-width: none; margin: 0; padding: 14px 0 0 0; }
   .leaves::before, .leaf::before, .leaf:not(:last-child)::after { display: none; }
   .leaf { padding: 0; font-size: 14px; }

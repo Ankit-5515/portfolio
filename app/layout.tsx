@@ -4,15 +4,13 @@ import "@fontsource-variable/manrope";
 import "@fontsource-variable/jetbrains-mono";
 import "./styles.css";
 import { published } from "@/lib/db";
-import { siteUrl } from "@/lib/site-url";
+import { canonicalOrigin } from "@/lib/site-url";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { seo, profile } = await published();
   return {
-    metadataBase: siteUrl(),
+    metadataBase: canonicalOrigin(),
     title: { default:seo.title,template:`%s | ${profile.name || "Portfolio"}` }, description:seo.description,
-    openGraph:{title:seo.title,description:seo.description,images:seo.image?[seo.image]:[]},
-    twitter:{card:"summary_large_image",title:seo.title,description:seo.description,images:seo.image?[seo.image]:[]}
   };
 }
 export default function Layout({children}:{children:React.ReactNode}) {

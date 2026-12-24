@@ -69,7 +69,7 @@
   background: color-mix(in srgb, var(--accent) 58%, var(--line));
 }
 .stage:nth-child(even) .card::before { left: auto; right: 100%; }
-.card h3 {
+.card :is(h2, h3) {
   font-size: clamp(23px, 2.5vw, 35px);
   line-height: 1.15;
   letter-spacing: -.04em;
@@ -104,7 +104,7 @@
 @media (max-width: 767px) {
   .roadmap { --rail: 17px; --marker: 34px; --branch: 26px; --space: 18px; }
   .card { padding: clamp(15px, 4vw, 20px); border-radius: 16px; }
-  .card h3 { font-size: clamp(21px, 5.6vw, 26px); }
+  .card :is(h2, h3) { font-size: clamp(21px, 5.6vw, 26px); }
   .description { font-size: 16px; margin-top: 8px; }
 }
 @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {

@@ -6,7 +6,7 @@ import { useEffect, useRef } from "react";
 import type { Content } from "@/lib/content";
 import styles from "./education-roadmap.module.css";
 
-export function EducationRoadmap({ items, motion }: { items: Content["education"]; motion: boolean }) {
+export function EducationRoadmap({ items, motion, heading: Heading }: { heading: "h2" | "h3"; items: Content["education"]; motion: boolean }) {
   const roadmap = useRef<HTMLOListElement>(null);
 
   useEffect(() => {
@@ -36,7 +36,7 @@ export function EducationRoadmap({ items, motion }: { items: Content["education"
       <span className={styles.marker} aria-hidden="true"><GraduationCap size={20} /></span>
       <article className={styles.card}>
         {item.image && <Image className={styles.image} src={item.image} unoptimized width={72} height={72} alt={item.title} />}
-        <h3>{item.title}</h3>
+        <Heading>{item.title}</Heading>
         {item.subtitle && <p className={styles.institution}>{item.subtitle}</p>}
         {item.description && <p className={styles.description}>{item.description}</p>}
         {item.link && <a className={styles.link} href={item.link}>Details <ArrowUpRight size={15} aria-hidden="true" /></a>}

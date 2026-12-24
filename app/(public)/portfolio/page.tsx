@@ -1,3 +1,5 @@
+import { pageMetadata } from "@/lib/seo";
+import { StructuredData } from "@/components/structured-data";
 import Link from "next/link";
 import { ArrowUpRight, Download, ScanLine } from "lucide-react";
 import { published } from "@/lib/db";
@@ -5,18 +7,21 @@ import { overviewSections } from "@/lib/portfolio-presentation";
 import type { Content } from "@/lib/content";
 import { SectionContent } from "@/components/sections";
 
-export const metadata = { title: "Professional portfolio", alternates: { canonical: "/portfolio" } };
+export async function generateMetadata() {
+  return pageMetadata(await published(), "portfolio");
+}
 
 export default async function Portfolio() {
   const data = await published();
   const { profile, pages, resume } = data;
   const sections = overviewSections(data);
   const renderSection = (name: Content["sections"][number]) => <section className="professional-section" key={name} id={name} aria-labelledby={`${name}-heading`}>
-    <div className="professional-section-heading"><h2 id={`${name}-heading`}>{pages[name].title}</h2><Link className="text-link" href={`/${name}`}>Open page <ArrowUpRight size={15}/></Link></div>
+    <div className="professional-section-heading"><h2 id={`${name}-heading`}>{pages[name].title}</h2><Link className="text-link" href={`/${name}`} aria-label={`Open page: ${pages[name].title}`}>Open page <ArrowUpRight size={15}/></Link></div>
     {pages[name].intro && name!=="contact" && <p className="professional-intro">{pages[name].intro}</p>}
-    <SectionContent name={name} data={data}/>
+    <SectionContent overview name={name} data={data}/>
   </section>;
   return <div className="shell professional-page">
+    <StructuredData data={data} page="portfolio" />
     <header className="professional-hero">
       <div>
         {profile.availability && <p className="available"><i/> {profile.availability}</p>}

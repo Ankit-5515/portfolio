@@ -13,6 +13,7 @@ const serverMotion = () => false;
 const subscribeCapability = () => () => {};
 let webGLSupported: boolean | undefined;
 
+
 type Quality = "full" | "light";
 type SceneState = "loading" | "ready" | "unavailable";
 type Presentation = Pick<Content["profile"], "headline" | "subhead" | "intro" | "availability" | "github" | "linkedin">;
@@ -46,7 +47,7 @@ function subscribeWidth(listener: () => void) {
   return () => query.removeEventListener("change", listener);
 }
 
-function PhoneDescription({ text }: { text: string }) {
+function RoomDescription({ text, phone }: { text: string; phone: boolean }) {
   const id = useId();
   const paragraph = useRef<HTMLParagraphElement>(null);
   const [long, setLong] = useState(false);
@@ -54,7 +55,7 @@ function PhoneDescription({ text }: { text: string }) {
 
   useLayoutEffect(() => {
     const node = paragraph.current;
-    if (!node) return;
+    if (!node || !phone) return;
     const measure = () => {
       const line = parseFloat(getComputedStyle(node).lineHeight);
       setLong(node.scrollHeight > 3 * line + 1);
@@ -67,7 +68,7 @@ function PhoneDescription({ text }: { text: string }) {
       observer.disconnect();
       document.fonts.removeEventListener("loadingdone", measure);
     };
-  }, [text]);
+  }, [text, phone]);
 
   function toggle() {
     // Keep the artwork in place as the extra text opens below it.
@@ -77,8 +78,8 @@ function PhoneDescription({ text }: { text: string }) {
   }
 
   return <>
-    <p id={id} ref={paragraph} className="exhibit-description" data-collapsed={long && !expanded}>{text}</p>
-    {long && <button type="button" className="room-more" aria-controls={id} aria-expanded={expanded} onClick={toggle}>
+    <p id={id} ref={paragraph} className="exhibit-description" data-collapsed={phone && long && !expanded}>{text}</p>
+    {phone && long && <button type="button" className="room-more" aria-controls={id} aria-expanded={expanded} onClick={toggle}>
       {expanded ? "Read less" : "Read more"} <ChevronDown aria-hidden="true" size={16}/>
     </button>}
   </>;
@@ -285,7 +286,7 @@ export function Exhibition({
             </p>
             <h1>{showIntroduction ? profile.headline || room.title : room.title}</h1>
             {showIntroduction && profile.subhead && <p className="exhibit-subhead">{profile.subhead}</p>}
-            {phone ? <PhoneDescription key={room.slug} text={description}/> : <p className="exhibit-description">{description}</p>}
+            <RoomDescription key={room.slug} text={description} phone={phone}/>
             {showIntroduction && profile.intro && room.description && <p className="exhibit-context">{room.description}</p>}
             {showIntroduction && (profile.github || profile.linkedin) && <div className="exhibit-socials" aria-label="Social profiles">
               {profile.github && <a className="button glass" href={profile.github} target="_blank" rel="noopener noreferrer"><Github size={15} aria-hidden="true" /> GitHub <ArrowUpRight size={12} aria-hidden="true" /></a>}

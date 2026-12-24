@@ -1,3 +1,5 @@
+import { analyticsEnabled } from "@/lib/analytics";
+import { PublicAnalytics } from "@/components/public-analytics";
 import Link from "next/link";
 import { ArrowUpRight, Menu, ScanLine } from "lucide-react";
 import { published } from "@/lib/db";
@@ -8,7 +10,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 export default async function PublicLayout({children}:{children:React.ReactNode}) {
   const { profile,navigation,theme,animations } = await published();
   const links = portfolioNavigation(navigation);
-  const homeLink = <Link className="brand" href="/" aria-label={`${profile.name || profile.brand} homepage`}>
+  const homeLink = <Link className="brand" href="/" aria-label={`${profile.brand || profile.name} ${profile.name} homepage`}>
     <b>{profile.brand || profile.name}</b>
   </Link>;
   const style = {"--background":theme.background,"--surface":theme.surface,"--text":theme.text,"--muted":theme.muted,
@@ -29,5 +31,6 @@ export default async function PublicLayout({children}:{children:React.ReactNode}
       {homeLink}
       <span>© {new Date().getFullYear()} {profile.name}</span><nav aria-label="Footer"><Link href="/privacy">Privacy</Link><Link href="/contact">Contact</Link><Link href="/admin">Studio</Link></nav>
     </div></footer>
+    {analyticsEnabled() && <PublicAnalytics />}
   </div>;
 }

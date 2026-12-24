@@ -25,7 +25,7 @@ function leaves(description: string) {
     .map(part => part.replace(/\.$/, ""));
 }
 
-export function SkillTree({ items, motion }: { items: Content["skills"]; motion: boolean }) {
+export function SkillTree({ items, motion, heading: Heading }: { heading: "h2" | "h3"; items: Content["skills"]; motion: boolean }) {
   const holder = useReveal<HTMLDivElement>(motion, JSON.stringify(items));
   if (!items.length) return <p>There are no published entries yet.</p>;
   return <div className={styles.tree} ref={holder} data-motion={motion ? "on" : "off"}
@@ -54,7 +54,7 @@ export function SkillTree({ items, motion }: { items: Content["skills"]; motion:
                 <Icon size={23} strokeWidth={1.7} aria-hidden="true" />}
             </span>
             <div className={styles.name}>
-              <h3>{item.title}</h3>
+              <Heading>{item.title}</Heading>
               {item.subtitle && <p>{item.subtitle}</p>}
             </div>
           </div>

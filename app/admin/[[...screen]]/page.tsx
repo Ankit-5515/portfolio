@@ -1,3 +1,4 @@
+import { analyticsEnabled } from "@/lib/analytics";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { owner } from "@/lib/db";
@@ -65,7 +66,7 @@ export default async function Admin({params}:{params:Promise<{screen?:string[]}>
       <p className="eyebrow"><span/> OWNER WORKSPACE</p><h1>{name?screens[name]:"Overview"}</h1>
       {field&&<StudioEditor key={name} data={data} field={field} version={version} media={media?.data}/>}
       {(!name||name==="settings")&&<StudioEditor key={name||"overview"} data={data} version={version}/>}
-      {name==="analytics"&&<p>Analytics are disabled. This installation does not collect visitor events.</p>}
+      {name==="analytics"&&<p>{analyticsEnabled() ? "Public page views are configured for Vercel Web Analytics. See the Vercel dashboard for traffic reports." : "Analytics are disabled. This installation does not collect visitor events."}</p>}
       {name==="media"&&<><MediaUpload media={media?.data}/><p>Uploaded files can be opened by anyone with their link.</p>
         {media?.error&&<p role="alert">The media library could not load.</p>}</>}
       {inbox&&(inbox.error?<p role="alert">The inbox could not load.</p>:<><DataExport name="messages" data={inbox.data}/>{inbox.data?.length?inbox.data.map(message=><article className="studio-record" key={message.id}><h2>{message.subject}</h2><p>{message.name} · {message.email} · {message.opportunity}</p><p>{message.message}</p></article>):<p>No messages yet.</p>}</>)}

@@ -73,7 +73,7 @@
 .status { display: flex; gap: 6px; align-items: center; font-size: 11px; color: var(--muted); line-height: 1.35; }
 .status[data-live="true"]::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #48bf8c; }
 .title { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-block: 7px 8px; }
-.title h3 { font-size: clamp(21px, 1.8vw, 28px); line-height: 1.13; letter-spacing: -.045em; }
+.title :is(h2, h3) { font-size: clamp(21px, 1.8vw, 28px); line-height: 1.13; letter-spacing: -.045em; }
 .arrow {
   flex: none;
   display: grid;
@@ -165,7 +165,7 @@
   .art { aspect-ratio: 16 / 9; content-visibility: auto; }
   .body { padding: 16px; }
   .title { margin-block: 8px; }
-  .title h3 { font-size: clamp(22px, 5.8vw, 28px); }
+  .title :is(h2, h3) { font-size: clamp(22px, 5.8vw, 28px); }
   .arrow { color: var(--accent); width: 36px; height: 36px; }
   .summary { font-size: 16px; line-height: 1.5; -webkit-line-clamp: 3; }
   .category, .status { font-size: 12px; }

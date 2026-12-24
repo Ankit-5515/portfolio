@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
+import { PublicImage } from "@/components/public-image";
 import { ArrowUpRight, ChevronDown, Search, SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
 import type { Project } from "@/lib/content";
@@ -12,15 +12,15 @@ function categoryKey(value: string) {
   return value.trim().toLowerCase();
 }
 
-function ProjectCard({ project, eager }: { project: Project; eager: boolean }) {
+function ProjectCard({ project, eager, heading: Heading }: { project: Project; eager: boolean; heading: "h2" | "h3" }) {
   const [broken, setBroken] = useState(false);
   const status = project.status.trim();
   return <li className={styles.item} data-reveal="">
     <Link href={`/work/${project.slug}`} className={styles.card}>
       <div className={styles.art}>
         {project.image && !broken ?
-          <Image src={project.image} alt="" fill unoptimized loading={eager ? "eager" : "lazy"} onError={() => setBroken(true)}
-            sizes="(max-width: 620px) 94vw, (max-width: 1020px) 46vw, 31vw" /> :
+          <PublicImage src={project.image} alt="" fill quality={85} loading={eager ? "eager" : "lazy"} onError={() => setBroken(true)}
+            sizes="(max-width: 620px) 94vw, (max-width: 1020px) 46vw, (max-width: 1240px) 31vw, 390px" /> :
           <div className={styles.constellation} data-flower={project.slug === "iris-flower-classification"} aria-hidden="true">
             <i/><i/><i/><i/><i/><i/><i/><i/><i/>
           </div>}
@@ -31,7 +31,7 @@ function ProjectCard({ project, eager }: { project: Project; eager: boolean }) {
           {status && status.toLowerCase() !== "project" && <span className={styles.status} data-live={/^live\b/i.test(status)}>{status}</span>}
         </div>
         <div className={styles.title}>
-          <h3>{project.title}</h3>
+          <Heading>{project.title}</Heading>
           <span className={styles.arrow}><ArrowUpRight size={19} strokeWidth={1.8} aria-hidden="true"/></span>
         </div>
         <p className={styles.summary}>{project.description}</p>
@@ -40,8 +40,8 @@ function ProjectCard({ project, eager }: { project: Project; eager: boolean }) {
   </li>;
 }
 
-export function ProjectGrid({ projects, filter = false, motion }: {
-  projects: Project[]; filter?: boolean; motion: boolean;
+export function ProjectGrid({ projects, filter = false, motion, heading }: {
+  projects: Project[]; filter?: boolean; motion: boolean; heading: "h2" | "h3";
 }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
@@ -74,7 +74,7 @@ export function ProjectGrid({ projects, filter = false, motion }: {
       <span className="sr-only" role="status">{items.length} {items.length === 1 ? "project" : "projects"}</span>
     </div>}
     {items.length ? <ul className={styles.grid} aria-label="Projects">
-      {items.map((project, index) => <ProjectCard key={project.slug} project={project} eager={index === 0}/>)}
+      {items.map((project, index) => <ProjectCard key={project.slug} project={project} heading={heading} eager={heading === "h2" && index === 0}/>)}
     </ul> : <div className={styles.empty}>
       <p>No projects match this view.</p>
       {(category || query) && <button type="button" className="button small" onClick={() => { setQuery(""); setCategory(""); }}>Clear filters</button>}

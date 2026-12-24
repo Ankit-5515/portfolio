@@ -1,9 +1,8 @@
 "use client";
 
-import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
-import { Component, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Component, Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { MathUtils, PerspectiveCamera, Vector3, type Group, type PointLight } from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { Room } from "@/lib/content";
 import { EXHIBIT_ANCHOR, GalleryStage, RoomSculpture } from "./gallery-art";
 
@@ -162,11 +161,7 @@ class AssetBoundary extends Component<{fallback: ReactNode; children: ReactNode}
   render() { return this.state.failed ? this.props.fallback : this.props.children; }
 }
 
-function CustomModel({room, onSelect}: {room: Room; onSelect: () => void}) {
-  const {scene} = useLoader(GLTFLoader, room.model);
-  const model = useMemo(() => scene.clone(), [scene]);
-  return <primitive object={model} position={room.modelPosition} rotation={room.modelRotation} scale={room.modelScale} onClick={onSelect}/>;
-}
+const CustomModel = lazy(() => import("./custom-model"));
 
 function ExhibitReveal({motion, full, sculpture}: {
   motion: boolean; full: boolean; sculpture: RefObject<Group | null>;
@@ -253,7 +248,9 @@ export default function GalleryScene({
 
   useEffect(() => {
     if (!rendering) return;
-    if (room.model) useLoader.preload(GLTFLoader, room.model);
+    if (room.model) void import("./custom-model").then(module => module.preloadModel(room.model)).catch(() => {
+      // The asset boundary displays the built-in sculpture if the model cannot load.
+    });
   }, [rendering, room.model]);
 
   return (

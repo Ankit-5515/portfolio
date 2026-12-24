@@ -384,7 +384,7 @@ test("education roadmap preserves records and supports reduced motion", async ({
   await page.goto("/education");
   const roadmap = page.getByRole("list",{name:"Education and certifications"});
   const records = [...seed.education, ...seed.certifications];
-  await expect(roadmap.getByRole("heading",{level:3})).toHaveText(records.map(item => item.title));
+  await expect(roadmap.getByRole("heading",{level:2})).toHaveText(records.map(item => item.title));
   for (const [index, record] of records.entries()) {
     const stage = roadmap.getByRole("listitem").nth(index);
     await stage.scrollIntoViewIfNeeded();

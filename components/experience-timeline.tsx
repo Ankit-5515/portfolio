@@ -6,7 +6,7 @@ import { useEffect, useRef } from "react";
 import type { Content } from "@/lib/content";
 import styles from "./experience-timeline.module.css";
 
-export function ExperienceTimeline({ items, motion }: {
+export function ExperienceTimeline({ items, motion, heading: Heading }: { heading: "h2" | "h3";
   items: Content["experience"];
   motion: boolean;
 }) {
@@ -46,10 +46,10 @@ export function ExperienceTimeline({ items, motion }: {
             {String(index + 1).padStart(2, "0")}
           </span>
           <article className={styles.panel}>
-            <h2>
+            <Heading>
               {item.image && <Image unoptimized width={44} height={44} src={item.image} alt="" />}
               {item.title}
-            </h2>
+            </Heading>
             <div className={styles.details}>
               {item.subtitle && <p className={styles.role}>{item.subtitle}</p>}
               {item.description && <p className={styles.description}>{item.description}</p>}

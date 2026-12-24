@@ -79,7 +79,7 @@
   overflow-wrap: anywhere;
 }
 
-.panel h2 {
+.panel :is(h2, h3) {
   display: flex;
   align-items: center;
   gap: 14px;
@@ -137,7 +137,7 @@
   .entry { padding-left: 34px }
   .ordinal { left: auto; right: var(--inset); font-size: 11px; z-index: 1 }
   .panel { grid-template-columns: minmax(0, 1fr); gap: 14px }
-  .panel h2 { padding-right: 26px; gap: 10px }
+  .panel :is(h2, h3) { padding-right: 26px; gap: 10px }
   .role { font-size: 16px; letter-spacing: -.02em }
   .description { font-size: 15px; line-height: 1.55 }
   .link { margin-top: 2px }

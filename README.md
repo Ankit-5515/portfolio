@@ -28,7 +28,7 @@ For persistent Node self-hosting, use `DIMENSION_LOCAL_STUDIO=1`, HTTPS, and a d
 
 ## Deploy to Vercel
 
-Import the repository as a Next.js project and enter the environment variables. Set `NEXT_PUBLIC_SITE_URL` for a custom domain. Otherwise, links and the sitemap use Vercel’s production domain. Apply the migration before deploying with Supabase configured. Vercel runs `npm run build`. Configure notification email only if you have a verified Resend sender.
+Import the repository as a Next.js project and enter the environment variables. Set `NEXT_PUBLIC_SITE_URL` for a custom domain. Canonical URLs default to https://www.ankitkumar.tech even on Vercel preview domains. Align the origin in the analytics allowlist if moving domains. Apply the migration before deploying with Supabase configured. Vercel runs `npm run build`. Configure notification email only if you have a verified Resend sender.
 
 Public pages use the visible content in `lib/seed.ts` until the first publication and if Supabase is unreachable or returns invalid content. Each new request retries the live publication. If you see the bundled content unexpectedly, check Vercel runtime logs for `[portfolio]` and verify the Supabase project, migration, and read permissions. Private Studio data and uploads on your computer stay local.
 
@@ -66,3 +66,9 @@ See [the Studio guide](docs/studio.md) and [the implementation report](docs/repo
 If the deployment is Ready but runtime logs report `[portfolio] Publication unavailable (status=0 code=ENOTFOUND)`, verify that the Supabase project is active and that `NEXT_PUBLIC_SUPABASE_URL` points to its exact API origin. The endpoint, publishable key and server-only service-role key must all come from that same project. Never mix keys from different projects. Check that `publication`, `draft`, `owners`, `revisions`, `messages`, the owner-checking RPC and storage bucket exist before redirecting an existing production deployment to another database. Preserve and export any existing data first. Do not clear credentials just to silence errors.
 
 The ordinary portfolio pages remain readable from the bundled, visible seed during a connection failure. Studio denies unauthorized access, never overwrites an inaccessible draft, and distinguishes temporary backend failure from invalid credentials. After changing Vercel environment variables, deploy a fresh build and validate public reads, the owner sign-in, an actual draft/publication and contact persistence.
+
+## Search and privacy
+
+The public sitemap and page metadata use the published Studio record. Empty record lists and the filtered Lab view stay out of search. Keep the Google verification HTML file in public. The default share card is public/portfolio-share.jpg (1200 × 630). A custom Studio SEO image overrides it.
+
+Vercel Web Analytics is off by default. Review the privacy notice and plan allowances before enabling the dashboard integration and setting PORTFOLIO_ANALYTICS=1 for production. Only public page views on the canonical host are allowed. The event filter removes query strings and fragments. No form data or custom events are sent. Leave it off for previews, tests and local development.
